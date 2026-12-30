@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #000000;
+    --sidebar: #060607;
+    --surface: #0b0b0d;
+    --surface-2: #121215;
+    --surface-3: #18181c;
+    --border: #1c1c20;
+    --border-2: #2a2a30;
+    --text: #ededef;
+    --text-2: #a1a1aa;
+    --muted: #63636b;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --amber: #f59e0b;
+    --r: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font: 13px/1.45 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--text-2); }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+    z-index: 30;
+  }
+  .brand {
+    height: 52px; padding: 0 18px;
+    display: flex; align-items: center; gap: 9px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px; font-weight: 600; letter-spacing: -0.015em;
+  }
+  .brand-mark { width: 14px; height: 14px; border: 2px solid var(--text); border-radius: 3px; transform: rotate(12deg); flex-shrink: 0; }
+
+  .nav { flex: 1; overflow-y: auto; padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; }
+  .nav-group { padding: 14px 10px 5px; font-size: 10.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .nav-btn {
+    width: 100%; display: flex; align-items: center; gap: 9px;
+    padding: 7px 10px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--text-2);
+    font-size: 12.5px; font-weight: 500; text-align: left;
+    cursor: pointer; transition: background 0.12s, color 0.12s;
+  }
+  .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+  .nav-btn.active { background: var(--surface-3); color: var(--text); }
+  .nav-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.7; opacity: 0.8; flex-shrink: 0; }
+  .nav-btn.active svg { opacity: 1; }
+  .nav-btn.hidden { display: none; }
+
+  .side-foot { padding: 8px; border-top: 1px solid var(--border); }
+
+  /* Main */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    height: 52px; padding: 0 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    position: sticky; top: 0; z-index: 20;
+  }
+  .top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .menu-btn { display: none; background: none; border: 1px solid var(--border); border-radius: 6px; width: 30px; height: 30px; align-items: center; justify-content: center; cursor: pointer; color: var(--text-2); }
+  .page-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; white-space: nowrap; }
+  .bm-chip { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .top-right { display: flex; align-items: center; gap: 14px; }
+  .status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; color: var(--muted);
+    background: none; border: 0; padding: 0; cursor: pointer;
+    white-space: nowrap;
+  }
+  .status:hover { color: var(--text-2); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--green); }
+  .dot.err { background: var(--red); }
+  .dot.demo { background: var(--accent); }
+
+  .range-sel {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px;
+  }
+  .range-sel button {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 11.5px; font-weight: 500; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .range-sel button:hover { color: var(--text-2); }
+  .range-sel button.active { background: var(--surface-3); color: var(--text); }
+
+  /* Content */
+  .content { padding: 24px 28px 40px; max-width: 1360px; width: 100%; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .notice {
+    display: none; margin-bottom: 16px;
+    padding: 10px 14px; border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.06); border-radius: var(--r);
+    font-size: 12px; color: #fca5a5;
+  }
+  .notice.show { display: block; }
+
+  /* Grids */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+
+  /* Cards */
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 15px 16px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kpi-label { font-size: 11.5px; color: var(--text-2); font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .kpi-val { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1.15; }
+  .kpi-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 15px; }
+  .kpi-bm {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 2px; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  .bm-pill {
+    padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 500;
+    border: 1px solid var(--border-2); color: var(--text-2);
+  }
+  .bm-pill.above { border-color: rgba(34, 197, 94, 0.4); color: var(--green); }
+  .bm-pill.mid { border-color: rgba(245, 158, 11, 0.35); color: var(--amber); }
+  .bm-pill.below { border-color: rgba(239, 68, 68, 0.35); color: var(--red); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px 18px; margin-bottom: 12px;
+  }
+  .grid-2 > .card, .grid-eq > .card, .grid-3 > .card { margin-bottom: 0; }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card-title { font-size: 12.5px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+  .card-meta { font-size: 11px; color: var(--muted); }
+
+  .chart-box { position: relative; height: 240px; width: 100%; }
+  .chart-box.sm { height: 200px; }
+  .chart-box.lg { height: 280px; }
+
+  /* Tabs / Pills */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .pill {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-2); border-radius: 6px;
+    padding: 5px 11px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+  .pill:hover { border-color: var(--border-2); color: var(--text); }
+  .pill.active { background: var(--text); border-color: var(--text); color: #000; }
+
+  /* Inputs */
+  .input, .select {
+    background: var(--surface-2); border: 1px solid var(--border-2);
+    border-radius: 6px; padding: 7px 10px; font-size: 12.5px; color: var(--text);
+    outline: none; transition: border-color 0.12s;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); }
+  .input::placeholder { color: var(--muted); }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    text-align: left; padding: 8px 10px; font-weight: 500; font-size: 11px;
+    color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  th.r, td.r { text-align: right; }
+  th.sort { cursor: pointer; user-select: none; }
+  th.sort:hover { color: var(--text); }
+  td {
+    padding: 9px 10px; border-bottom: 1px solid var(--border);
+    color: var(--text-2); font-variant-numeric: tabular-nums;
+  }
+  td strong { color: var(--text); font-weight: 500; }
+  tr:last-child td { border-bottom: 0; }
+  tr:hover td { background: rgba(255, 255, 255, 0.018); }
+  td.heat { text-align: center; font-weight: 500; color: var(--text); border-radius: 3px; }
+
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .neu { color: var(--text); }
+
+  /* Horizontal distribution bars */
+  .hbars { display: flex; flex-direction: column; gap: 10px; }
+  .hbar-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .hbar-top span:first-child { color: var(--text); font-weight: 500; }
+  .hbar-top span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hbar-track { height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+  .hbar-fill { height: 100%; background: var(--text-2); border-radius: 99px; }
+
+  /* Funnels */
+  .f-list { display: flex; flex-direction: column; gap: 9px; }
+  .f-row { display: grid; grid-template-columns: 190px 1fr 130px; gap: 14px; align-items: center; }
+  .f-name { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); min-width: 0; }
+  .f-num { width: 18px; height: 18px; border-radius: 4px; background: var(--surface-3); color: var(--muted); font-size: 10.5px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .f-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f-drop { font-size: 9.5px; font-weight: 600; color: var(--red); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 4px; padding: 0 4px; margin-left: 4px; flex-shrink: 0; }
+  .f-track { height: 24px; background: var(--surface-2); border-radius: 5px; position: relative; overflow: hidden; }
+  .f-fill { height: 100%; background: var(--accent); opacity: 0.72; border-radius: 5px; transition: width 0.2s; }
+  .f-fill.drop { background: var(--red); opacity: 0.7; }
+  .f-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 11px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+  .f-meta { font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Activity list */
+  .feed { display: flex; flex-direction: column; max-height: 280px; overflow-y: auto; }
+  .feed-row { display: grid; grid-template-columns: 46px 68px 1fr; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .feed-row:last-child { border-bottom: 0; }
+  .feed-t { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .feed-k { font-size: 10.5px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .feed-m { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 12px; }
+  .caption { margin-top: 10px; font-size: 11px; color: var(--muted); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; z-index: 100;
+  }
+  .modal-bg.hidden { display: none; }
+  .modal {
+    width: 100%; max-width: 440px;
+    background: var(--surface); border: 1px solid var(--border-2);
+    border-radius: 10px; padding: 22px;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .modal-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
+  .icon-x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; }
+  .icon-x:hover { color: var(--text); }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
+  .field label { font-size: 11.5px; font-weight: 500; color: var(--text-2); }
+  .field .hint { font-size: 10.5px; color: var(--muted); }
+  .field-row { display: grid; grid-template-columns: 1fr 86px; gap: 10px; }
+
+  .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .btn-primary { background: var(--text); color: #000; border: 0; border-radius: 6px; padding: 7px 14px; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-ghost { background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; padding: 4px 6px; }
+  .btn-ghost:hover { color: var(--text); }
+  .link-row { display: flex; gap: 10px; }
+
+  .backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 25; }
+
+  @media (max-width: 960px) {
+    .grid-2, .grid-eq, .grid-3 { grid-template-columns: 1fr; }
+    .f-row { grid-template-columns: 135px 1fr 90px; gap: 8px; }
+  }
+  @media (max-width: 760px) {
+    .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform 0.18s; }
+    .sidebar.open { transform: translateX(0); }
+    .backdrop.open { display: block; }
+    .menu-btn { display: inline-flex; }
+    .topbar { padding: 0 16px; }
+    .content { padding: 16px; }
+    .bm-chip { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="backdrop" id="backdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <span>Analytics</span>
+    </div>
+    <nav class="nav" id="mainNav">
+      <button class="nav-btn active" data-page="overview">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+      </button>
+
+      <div class="nav-group">Performance</div>
+      <button class="nav-btn" data-page="engagement">
+        <svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        Engagement
+      </button>
+      <button class="nav-btn" data-page="retention">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Retention
+      </button>
+      <button class="nav-btn" data-page="monetization">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.7-1 1.6-2.5 2-2.5.8-2.5 2.1 1 1.7 2.5 1.7 2.5-.6 2.5-1.6"/></svg>
+        Monetization
+      </button>
+      <button class="nav-btn" data-page="acquisition">
+        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+        Acquisition
+      </button>
+      <button class="nav-btn" data-page="audience">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        Audience
+      </button>
+
+      <div class="nav-group">In-Experience</div>
+      <button class="nav-btn" data-page="economy">
+        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 8h14M5 16h14"/></svg>
+        Economy
+      </button>
+      <button class="nav-btn" data-page="funnels">
+        <svg viewBox="0 0 24 24"><path d="M3 4h18l-7 8v6l-4 2v-8L3 4z"/></svg>
+        Funnels
+      </button>
+      <button class="nav-btn" data-page="explore">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        Explore
+      </button>
+
+      <div class="nav-group">Monitoring</div>
+      <button class="nav-btn" data-page="performance">
+        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+        Performance
+      </button>
+      <button class="nav-btn" data-page="errors">
+        <svg viewBox="0 0 24 24"><path d="m12 3 9 16H3L12 3z"/><path d="M12 9v4M12 16h.01"/></svg>
+        Error Report
+      </button>
+
+      <button class="nav-btn hidden" id="navCustom" data-page="custom">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Custom Data
+      </button>
+    </nav>
+    <div class="side-foot">
+      <button class="nav-btn" id="settingsBtn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <h1 class="page-title" id="pageTitle">Overview</h1>
+        <span class="bm-chip" id="bmChip"></span>
+      </div>
+      <div class="top-right">
+        <button class="status" id="statusBtn" title="Click to reload"><span class="dot" id="statusDot"></span><span id="statusText">—</span></button>
+        <div class="range-sel" id="rangeSeg">
+          <button data-days="1">1D</button>
+          <button data-days="7" class="active">7D</button>
+          <button data-days="14">14D</button>
+          <button data-days="30">30D</button>
+          <button data-days="90">90D</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="notice" id="errBanner"></div>
+
+      <!-- OVERVIEW -->
+      <section class="page active" id="page-overview">
+        <div class="kpi-grid" id="ovKpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title" id="ovTrendTitle">Daily Active Users</div>
+              <div class="card-meta" id="ovTrendMeta"></div>
+            </div>
+            <div class="chart-box"><canvas id="ovTrend"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Retention</div>
+              <div class="card-meta" id="ovRetMeta"></div>
+            </div>
+            <div class="chart-box"><canvas id="ovRet"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Onboarding</div></div>
+            <div id="ovOnb" class="f-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Activity</div></div>
+            <div id="ovLive" class="feed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENGAGEMENT -->
+      <section class="page" id="page-engagement">
+        <div class="kpi-grid" id="engKpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">New vs Returning Users</div></div>
+            <div class="chart-box"><canvas id="engNewRet"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Session Length</div></div>
+            <div class="chart-box"><canvas id="engBuckets"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Hourly Active Users &amp; Peak CCU (UTC)</div></div>
+            <div class="chart-box sm"><canvas id="engHourly"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Platform</div></div>
+            <div id="engPlat" class="hbars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RETENTION -->
+      <section class="page" id="page-retention">
+        <div class="kpi-grid" id="retKpis"></div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Retention Curve</div>
+            <div class="card-meta" id="retMeta"></div>
+          </div>
+          <div class="chart-box"><canvas id="retCurve"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Cohort Table</div></div>
+          <div class="tbl-wrap">
+            <table id="retTable">
+              <thead><tr><th>Cohort</th><th class="r">Users</th><th class="r">D1</th><th class="r">D3</th><th class="r">D7</th><th class="r">D14</th><th class="r">D30</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MONETIZATION -->
+      <section class="page" id="page-monetization">
+        <div class="kpi-grid" id="monKpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Revenue (Robux)</div></div>
+            <div class="chart-box"><canvas id="monDaily"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Source Split</div></div>
+            <div class="chart-box"><canvas id="monSplit"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Products &amp; Passes</div></div>
+          <div class="tbl-wrap">
+            <table id="monTable">
+              <thead><tr><th>Item</th><th>Type</th><th class="r">Sales</th><th class="r">Buyers</th><th class="r">Revenue</th><th class="r">Share</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACQUISITION -->
+      <section class="page" id="page-acquisition">
+        <div class="kpi-grid" id="acqKpis"></div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Join Sources</div></div>
+          <div id="acqSources" class="hbars"></div>
+          <div class="caption">Server-side sources via GetJoinData and FollowUserId. Home, Search, and Sponsored Ad referrers are combined as Home / Search / Direct.</div>
+        </div>
+      </section>
+
+      <!-- AUDIENCE -->
+      <section class="page" id="page-audience">
+        <div class="kpi-grid" id="audKpis"></div>
+        <div class="grid-eq">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Country / Region</div></div>
+            <div id="audCountries" class="hbars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Language</div></div>
+            <div id="audLocales" class="hbars"></div>
+          </div>
+        </div>
+        <div class="grid-eq">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Account Age</div></div>
+            <div id="audAges" class="hbars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Platform</div></div>
+            <div id="audPlat" class="hbars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ECONOMY -->
+      <section class="page" id="page-economy">
+        <div class="tabs" id="econCurTabs"></div>
+        <div class="kpi-grid" id="econKpis"></div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Sources &amp; Sinks</div></div>
+          <div class="chart-box lg"><canvas id="econChart"></canvas></div>
+        </div>
+        <div class="grid-eq">
+          <div class="card">
+            <div class="card-head"><div class="card-title">Top Sources</div></div>
+            <div class="tbl-wrap"><table id="econSrcTbl"><thead><tr><th>Source</th><th class="r">Amount</th><th class="r">Share</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Top Sinks</div></div>
+            <div class="tbl-wrap"><table id="econSinkTbl"><thead><tr><th>Sink</th><th class="r">Amount</th><th class="r">Share</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FUNNELS -->
+      <section class="page" id="page-funnels">
+        <div class="tabs" id="funnelTabs"></div>
+        <div class="card">
+          <div class="card-head"><div class="card-title" id="funnelTitle">Funnel</div></div>
+          <div id="funnelBody" class="f-list"></div>
+        </div>
+      </section>
+
+      <!-- EXPLORE (Custom Events) -->
+      <section class="page" id="page-explore">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Event</div>
+            <select class="select" id="evSelect"></select>
+          </div>
+          <div class="kpi-grid" id="evKpis" style="margin-bottom:14px"></div>
+          <div class="tbl-wrap">
+            <table id="evTable">
+              <thead><tr><th>Field 1</th><th>Field 2</th><th>Field 3</th><th class="r">Count</th><th class="r">Users</th><th class="r">Sum</th><th class="r">Avg</th><th class="r">Min / Max</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PERFORMANCE -->
+      <section class="page" id="page-performance">
+        <div class="kpi-grid" id="perfKpis"></div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Active Servers</div></div>
+          <div class="tbl-wrap">
+            <table id="srvTable">
+              <thead><tr><th>Server</th><th>Place</th><th class="r">Players</th><th class="r">FPS</th><th class="r">Memory (MB)</th><th class="r">Ping (ms)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="caption">FPS and memory are measured on game servers; ping is averaged across connected clients.</div>
+        </div>
+      </section>
+
+      <!-- ERROR REPORT -->
+      <section class="page" id="page-errors">
+        <div class="kpi-grid" id="errKpis"></div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Errors</div>
+            <input class="input" id="errSearch" placeholder="Filter…" style="width:190px;padding:5px 9px;font-size:12px" />
+          </div>
+          <div class="tbl-wrap">
+            <table id="errTable">
+              <thead><tr><th>Place</th><th>Message</th><th class="r">Count</th><th class="r">Last Seen</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOM DATA (auto-hidden when empty) -->
+      <section class="page" id="page-custom">
+        <div class="grid-eq" id="customGrid">
+          <div class="card" id="cEntCard">
+            <div class="card-head"><div class="card-title">Entities</div></div>
+            <div class="tbl-wrap">
+              <table id="cEntTable">
+                <thead><tr><th>ID</th><th class="r">Completed</th><th class="r">Failed</th><th class="r">Fail %</th><th class="r">Downs</th><th class="r">Avg Time</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" id="cDthCard">
+            <div class="card-head"><div class="card-title">Failure Causes</div></div>
+            <div class="chart-box sm"><canvas id="cDthChart"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-eq">
+          <div class="card" id="cMgCard">
+            <div class="card-head"><div class="card-title">Actions / Minigames</div></div>
+            <div class="tbl-wrap"><table id="cMgTable"><thead><tr><th>Type</th><th class="r">Done</th><th class="r">Miss</th><th class="r">Fail</th><th class="r">Avg (s)</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="card" id="cHzCard">
+            <div class="card-head"><div class="card-title">Events &amp; Teleports</div></div>
+            <div class="tbl-wrap"><table id="cHzTable"><thead><tr><th>Name</th><th class="r">Starts</th><th class="r">OK</th><th class="r">Fail</th><th class="r">Avg Time</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg hidden" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button class="icon-x" id="closeModalBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="inUni">Universe ID</label>
+        <input class="input num" id="inUni" placeholder="123456789" />
+      </div>
+      <div class="field">
+        <label for="inShards">Shards</label>
+        <input class="input num" id="inShards" type="number" min="1" max="16" value="4" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="inStore">DataStore Name</label>
+      <input class="input" id="inStore" placeholder="Analytics_v1" />
+    </div>
+    <div class="field">
+      <label for="inKey">Open Cloud API Key</label>
+      <input class="input" id="inKey" type="password" placeholder="Optional if stored in relay" />
+      <span class="hint">Requires universe-datastores.objects:read. Add universe.analytics:read to load Roblox benchmarks.</span>
+    </div>
+    <div class="field">
+      <label for="inProxy">Relay URL</label>
+      <input class="input" id="inProxy" placeholder="https://your-relay.workers.dev" />
+      <span class="hint">Required on GitHub Pages because apis.roblox.com omits CORS headers.</span>
+    </div>
+    <div class="field">
+      <label for="inBmType">Benchmarks</label>
+      <select class="select" id="inBmType">
+        <option value="BENCHMARK_TYPE_GENRE">Genre</option>
+        <option value="BENCHMARK_TYPE_SIMILARITY">Similar Experiences</option>
+        <option value="BENCHMARK_TYPE_TOP_EXPERIENCES">Top Experiences</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <div class="link-row">
+        <button class="btn-ghost" id="demoBtn">Demo</button>
+        <button class="btn-ghost" id="clearBtn">Clear</button>
+      </div>
+      <button class="btn-primary" id="saveBtn">Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LS_KEY = 'rbx_analytics_cfg_v1';
+  const BUCKETS = ['<1m', '1-5m', '5-15m', '15-30m', '30-60m', '60m+'];
+  const AGE_BUCKETS = ['<30d', '1-6m', '6-12m', '1-3y', '3y+'];
+  const TITLES = {
+    overview: 'Overview', engagement: 'Engagement', retention: 'Retention',
+    monetization: 'Monetization', acquisition: 'Acquisition', audience: 'Audience',
+    economy: 'Economy', funnels: 'Funnels', explore: 'Explore',
+    performance: 'Performance', errors: 'Error Report', custom: 'Custom Data',
+  };
+
+  const defaultProxy = () =>
+    (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? location.origin : '';
+
+  const loadCfg = () => {
+    try {
+      const r = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      return {
+        universeId: String(r.universeId || '').trim(),
+        store: String(r.store || '').trim(),
+        shards: Math.max(1, Math.min(16, Number(r.shards) || 4)),
+        apiKey: String(r.apiKey || '').trim(),
+        proxyUrl: r.proxyUrl !== undefined ? String(r.proxyUrl).trim() : defaultProxy(),
+        bmType: r.bmType || 'BENCHMARK_TYPE_GENRE',
+      };
+    } catch {
+      return { universeId: '', store: '', shards: 4, apiKey: '', proxyUrl: defaultProxy(), bmType: 'BENCHMARK_TYPE_GENRE' };
+    }
+  };
+  const saveCfg = () => localStorage.setItem(LS_KEY, JSON.stringify(cfg));
+
+  let cfg = loadCfg();
+  let days = 7, activePage = 'overview', activeFunnel = '', activeCurrency = '', activeEvent = '';
+  let demoMode = false, lastData = null, benchmarks = {}, bmMeta = null, pollTimer = null;
+  const charts = {};
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fInt = (n) => Math.round(Number(n) || 0).toLocaleString();
+  const fDec = (n, d = 2) => Number(n || 0).toFixed(d);
+  const fPct = (a, b) => (b > 0 ? ((a / b) * 100).toFixed(1) + '%' : '—');
+  const fSec = (s) => { s = Math.round(Number(s) || 0); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`; };
+  const fAgo = (u) => {
+    const d = Math.max(0, Math.floor(Date.now() / 1000) - Number(u || 0));
+    return d < 60 ? `${d}s` : d < 3600 ? `${Math.floor(d / 60)}m` : d < 86400 ? `${Math.floor(d / 3600)}h` : `${Math.floor(d / 86400)}d`;
+  };
+  const utcDay = (off = 0) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - off); return d.toISOString().slice(0, 10); };
+
+  function setStatus(cls, text) {
+    $('statusDot').className = 'dot ' + cls;
+    $('statusText').textContent = text;
+  }
+  function showErr(msg) {
+    const el = $('errBanner');
+    el.className = msg ? 'notice show' : 'notice';
+    el.textContent = msg || '';
+  }
+
+  function killChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+  function baseOpts(dual = false) {
+    return {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: true, align: 'end',
+          labels: { color: '#a1a1aa', boxWidth: 10, boxHeight: 2, padding: 14, font: { size: 11, family: 'Inter, sans-serif' } },
+        },
+        tooltip: {
+          backgroundColor: '#111114', borderColor: '#2a2a30', borderWidth: 1,
+          titleColor: '#ededef', bodyColor: '#a1a1aa', padding: 10, cornerRadius: 6,
+          titleFont: { size: 11.5, weight: '600' }, bodyFont: { size: 11.5 },
+        },
+      },
+      scales: {
+        x: { ticks: { color: '#63636b', font: { size: 10.5 } }, grid: { display: false }, border: { color: '#1c1c20' } },
+        y: { ticks: { color: '#63636b', font: { size: 10.5 } }, grid: { color: '#141418' }, border: { display: false }, beginAtZero: true },
+        ...(dual ? { y1: { position: 'right', ticks: { color: '#52525b', font: { size: 10.5 } }, grid: { drawOnChartArea: false }, border: { display: false }, beginAtZero: true } } : {}),
+      },
+    };
+  }
+
+  async function fetchEntry(key, cacheable) {
+    const ck = `rbx_ds:${cfg.universeId}:${cfg.store}:${key}`;
+    if (cacheable) {
+      try { const h = sessionStorage.getItem(ck); if (h) return h === '__404__' ? null : JSON.parse(h); } catch {}
+    }
+    const base = (cfg.proxyUrl || 'https://apis.roblox.com').replace(/\/+$/, '');
+    const url = `${base}/cloud/v2/universes/${encodeURIComponent(cfg.universeId)}/data-stores/${encodeURIComponent(cfg.store)}/entries/${encodeURIComponent(key)}`;
+    const headers = { Accept: 'application/json' };
+    if (cfg.apiKey) headers['x-api-key'] = cfg.apiKey;
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(url, { method: 'GET', headers });
+      if (r.status === 404) { if (cacheable) try { sessionStorage.setItem(ck, '__404__'); } catch {} return null; }
+      if (r.status === 429) { await new Promise((res) => setTimeout(res, Math.min(8, Number(r.headers.get('Retry-After')) || (i + 1) * 2) * 1000)); continue; }
+      if (!r.ok) throw new Error(`HTTP ${r.status} reading ${key}`);
+      const j = await r.json();
+      let v = j?.value; if (typeof v === 'string') try { v = JSON.parse(v); } catch {}
+      if (cacheable && v) try { sessionStorage.setItem(ck, JSON.stringify(v)); } catch {}
+      return v || null;
+    }
+    throw new Error(`Rate limited on ${key}`);
+  }
+
+  async function fetchBenchmark(metric, isRatio) {
+    const base = (cfg.proxyUrl || 'https://apis.roblox.com').replace(/\/+$/, '');
+    const url = `${base}/analytics-benchmark/v1/universes/${encodeURIComponent(cfg.universeId)}/benchmarks`;
+    const end = utcDay(0) + 'T00:00:00Z';
+    const start = utcDay(Math.max(days, 7)) + 'T00:00:00Z';
+    const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
+    if (cfg.apiKey) headers['x-api-key'] = cfg.apiKey;
+    const r = await fetch(url, {
+      method: 'POST', headers,
+      body: JSON.stringify({ metric, startTime: start, endTime: end, benchmarkType: cfg.bmType, percentiles: [10, 50, 90] }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const vals = j?.result?.values;
+    if (!Array.isArray(vals) || !vals.length) return null;
+    const out = {};
+    for (const s of vals) {
+      const pDim = (s.breakdownValue || []).find((x) => x.dimension === 'Percentile');
+      const pKey = pDim ? 'p' + pDim.value : null;
+      const pts = s.dataPoints || [];
+      if (!pKey || !pts.length) continue;
+      const avg = pts.reduce((a, b) => a + (Number(b.value) || 0), 0) / pts.length;
+      out[pKey] = isRatio && avg <= 1 ? avg * 100 : avg;
+      const md = pts[pts.length - 1]?.metadata;
+      if (md && !bmMeta) bmMeta = md;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
+  async function loadBenchmarks() {
+    benchmarks = {}; bmMeta = null;
+    if (!cfg.universeId) return;
+    const specs = [
+      ['ForwardD1Retention', true],
+      ['ForwardD7Retention', true],
+      ['ForwardD30Retention', true],
+      ['AveragePlayTimeMinutesPerDAU', false],
+      ['DauMauStickiness', true],
+      ['PayerConversionRate', true],
+      ['AverageRevenuePerPayingUser', false],
+      ['ARPDAU', false],
+    ];
+    try {
+      const res = await Promise.allSettled(specs.map(([m, ratio]) => fetchBenchmark(m, ratio)));
+      res.forEach((r, i) => { if (r.status === 'fulfilled' && r.value) benchmarks[specs[i][0]] = r.value; });
+    } catch {}
+    updateBmChip();
+  }
+
+  function updateBmChip() {
+    const chip = $('bmChip');
+    if (demoMode) { chip.textContent = 'Sample P50 / P90'; return; }
+    if (bmMeta && Object.keys(benchmarks).length) {
+      const label = bmMeta.benchmarkType === 'BENCHMARK_TYPE_TOP_EXPERIENCES' ? 'Top Experiences'
+        : bmMeta.benchmarkType === 'BENCHMARK_TYPE_SIMILARITY' ? 'Similar'
+        : (bmMeta.genre || 'Genre');
+      chip.textContent = `Benchmarks · ${label}`;
+    } else {
+      chip.textContent = '';
+    }
+  }
+
+  function mergeDocs(dayDocs, liveDocs) {
+    const o = {
+      dau: new Set(), un: new Set(), ur: new Set(), prem: new Set(),
+      pl: {}, hr: {}, hc: {}, pccu: {}, cnt: {},
+      ses: { n: 0, s: 0, mn: Infinity, mx: 0, b: {} },
+      plat: {}, ctry: {}, loc: {}, age: {}, acq: {}, coh: {},
+      rev: { robux: 0, gp: 0, dp: 0, tx: 0, pu: new Set(), skus: {} },
+      perf: { fpsS: 0, fpsN: 0, memS: 0, memN: 0, pingS: 0, pingN: 0 },
+      errs: {}, econ: {}, fun: {}, ev: {},
+      gst: {}, dth: {}, mg: {}, hz: {}, tp: {},
+      byDay: {}, live: [], srvs: [],
+    };
+    const addObj = (dst, src) => { for (const [k, v] of Object.entries(src || {})) dst[k] = (dst[k] || 0) + (Number(v) || 0); };
+    const addSets = (dst, src) => {
+      for (const [k, arr] of Object.entries(src || {})) {
+        if (!dst[k]) dst[k] = new Set();
+        for (const h of arr || []) dst[k].add(h);
+      }
+    };
+
+    for (const d of dayDocs) {
+      if (!d || typeof d !== 'object') continue;
+      const day = d.day || 'unknown';
+      if (!o.byDay[day]) o.byDay[day] = { u: new Set(), un: new Set(), ur: new Set(), joins: 0, robux: 0, gp: 0, dp: 0, pccu: 0 };
+      const bd = o.byDay[day];
+      for (const h of d.u || []) { o.dau.add(h); bd.u.add(h); }
+      for (const h of d.un || []) { o.un.add(h); bd.un.add(h); }
+      for (const h of d.ur || []) { o.ur.add(h); bd.ur.add(h); }
+      for (const h of d.prem || []) o.prem.add(h);
+      bd.joins += Number(d.cnt?.joins || 0);
+      bd.robux += Number(d.rev?.robux || 0); bd.gp += Number(d.rev?.gp || 0); bd.dp += Number(d.rev?.dp || 0);
+      addObj(o.pl, d.pl); addObj(o.hr, d.hr); addObj(o.cnt, d.cnt); addObj(o.dth, d.dth); addObj(o.tp, d.tp);
+      addSets(o.hc, d.hc); addSets(o.plat, d.plat); addSets(o.ctry, d.ctry); addSets(o.loc, d.loc); addSets(o.age, d.age); addSets(o.acq, d.acq);
+      for (const [hr, v] of Object.entries(d.pccu || {})) {
+        o.pccu[hr] = Math.max(o.pccu[hr] || 0, Number(v) || 0);
+        bd.pccu = Math.max(bd.pccu, Number(v) || 0);
+      }
+      for (const [cDay, bks] of Object.entries(d.coh || {})) {
+        if (!o.coh[cDay]) o.coh[cDay] = {};
+        addSets(o.coh[cDay], bks);
+      }
+      if (d.ses) {
+        o.ses.n += Number(d.ses.n || 0); o.ses.s += Number(d.ses.s || 0);
+        if ((d.ses.mn || 0) > 0) o.ses.mn = Math.min(o.ses.mn, Number(d.ses.mn));
+        o.ses.mx = Math.max(o.ses.mx, Number(d.ses.mx || 0));
+        addObj(o.ses.b, d.ses.b);
+      }
+      if (d.rev) {
+        o.rev.robux += Number(d.rev.robux || 0); o.rev.gp += Number(d.rev.gp || 0);
+        o.rev.dp += Number(d.rev.dp || 0); o.rev.tx += Number(d.rev.tx || 0);
+        for (const h of d.rev.pu || []) o.rev.pu.add(h);
+        for (const [sku, inf] of Object.entries(d.rev.skus || {})) {
+          const c = o.rev.skus[sku] || { n: 0, r: 0, k: inf.k || 'Item', u: new Set() };
+          c.n += Number(inf.n || 0); c.r += Number(inf.r || 0);
+          for (const h of inf.u || []) c.u.add(h);
+          o.rev.skus[sku] = c;
+        }
+      }
+      if (d.perf) for (const k of ['fpsS', 'fpsN', 'memS', 'memN', 'pingS', 'pingN']) o.perf[k] += Number(d.perf[k] || 0);
+      for (const [sig, e] of Object.entries(d.errs || {})) {
+        const c = o.errs[sig] || { msg: e.msg, n: 0, t: 0, p: e.p || '—' };
+        c.n += Number(e.n || 0); c.t = Math.max(c.t, Number(e.t || 0)); o.errs[sig] = c;
+      }
+      for (const [cur, e] of Object.entries(d.econ || {})) {
+        const c = o.econ[cur] || { in: 0, out: 0, srcN: 0, sinkN: 0, balS: 0, balN: 0, src: {}, sink: {}, u: new Set() };
+        c.in += Number(e.in || 0); c.out += Number(e.out || 0);
+        c.srcN += Number(e.srcN || 0); c.sinkN += Number(e.sinkN || 0);
+        c.balS += Number(e.balS || 0); c.balN += Number(e.balN || 0);
+        addObj(c.src, e.src); addObj(c.sink, e.sink);
+        for (const h of e.u || []) c.u.add(h);
+        o.econ[cur] = c;
+      }
+      for (const [fn, steps] of Object.entries(d.fun || {})) {
+        if (!o.fun[fn]) o.fun[fn] = {};
+        for (const [sk, st] of Object.entries(steps || {})) {
+          const c = o.fun[fn][sk] || { n: 0, u: new Set(), name: st.name || `Step ${sk}` };
+          c.n += Number(st.n || 0); if (st.name) c.name = st.name;
+          for (const h of st.u || []) c.u.add(h);
+          o.fun[fn][sk] = c;
+        }
+      }
+      for (const [k, e] of Object.entries(d.ev || {})) {
+        const nm = e.name || k.split('|')[0];
+        const c = o.ev[k] || { name: nm, f: e.f || k.split('|').slice(1), n: 0, s: 0, mn: Infinity, mx: -Infinity, u: new Set() };
+        c.n += Number(e.n || 0); c.s += Number(e.s || 0);
+        if (e.mn !== undefined) c.mn = Math.min(c.mn, Number(e.mn));
+        if (e.mx !== undefined) c.mx = Math.max(c.mx, Number(e.mx));
+        for (const h of e.u || []) c.u.add(h);
+        o.ev[k] = c;
+      }
+      for (const [id, g] of Object.entries(d.gst || {})) {
+        const c = o.gst[id] || { sv: 0, rg: 0, dn: 0, t: 0 };
+        c.sv += Number(g.sv || 0); c.rg += Number(g.rg || 0); c.dn += Number(g.dn || 0); c.t += Number(g.t || 0); o.gst[id] = c;
+      }
+      for (const [k, m] of Object.entries(d.mg || {})) {
+        const c = o.mg[k] || { ok: 0, miss: 0, burn: 0, t: 0 };
+        c.ok += Number(m.ok || 0); c.miss += Number(m.miss || 0); c.burn += Number(m.burn || 0); c.t += Number(m.t || 0); o.mg[k] = c;
+      }
+      for (const [k, h] of Object.entries(d.hz || {})) {
+        const c = o.hz[k] || { start: 0, ok: 0, fail: 0, t: 0 };
+        c.start += Number(h.start || 0); c.ok += Number(h.ok || 0); c.fail += Number(h.fail || 0); c.t += Number(h.t || 0); o.hz[k] = c;
+      }
+    }
+    const now = Math.floor(Date.now() / 1000);
+    for (const ld of liveDocs) {
+      for (const it of ld?.items || []) o.live.push(it);
+      for (const [id, srv] of Object.entries(ld?.srvs || {})) {
+        if (srv && now - (Number(srv.t) || 0) <= 240) o.srvs.push({ id, ...srv });
+      }
+    }
+    o.live.sort((a, b) => (Number(b.t) || 0) - (Number(a.t) || 0));
+    o.live = o.live.slice(0, 40);
+    return o;
+  }
+
+  function retRate(cohMap, key) {
+    let base = 0, hit = 0;
+    for (const bks of Object.values(cohMap || {})) {
+      const d0 = bks.d0?.size || 0;
+      if (d0 > 0 && bks[key]) { base += d0; hit += bks[key].size; }
+    }
+    return base > 0 ? (hit / base) * 100 : null;
+  }
+
+  function bmBadge(val, metricKey, suffix = '%', dec = 1) {
+    const bm = benchmarks[metricKey];
+    if (!bm || val === null || val === undefined || isNaN(val)) return '';
+    const p50 = bm.p50, p90 = bm.p90;
+    const cls = (p90 !== undefined && val >= p90) ? 'above' : (p50 !== undefined && val >= p50) ? 'mid' : 'below';
+    const tag = (p90 !== undefined && val >= p90) ? '≥ P90' : (p50 !== undefined && val >= p50) ? '≥ P50' : '< P50';
+    const parts = [];
+    if (p50 !== undefined) parts.push(`P50 ${Number(p50).toFixed(dec)}${suffix}`);
+    if (p90 !== undefined) parts.push(`P90 ${Number(p90).toFixed(dec)}${suffix}`);
+    return `<div class="kpi-bm"><span class="bm-pill ${cls}">${tag}</span><span>${parts.join(' · ')}</span></div>`;
+  }
+
+  function kpiHtml(items) {
+    return items.map((k) => `
+      <div class="kpi">
+        <div class="kpi-label"><span>${esc(k.l)}</span></div>
+        <div class="kpi-val">${esc(k.v)}</div>
+        ${k.s ? `<div class="kpi-sub">${esc(k.s)}</div>` : ''}
+        ${k.bm || ''}
+      </div>`).join('');
+  }
+
+  function renderHbars(elId, mapObj, orderedKeys = null) {
+    let entries = Object.entries(mapObj || {}).map(([k, v]) => [k, v instanceof Set ? v.size : (Number(v) || 0)]);
+    if (orderedKeys) {
+      const idx = (k) => { const i = orderedKeys.indexOf(k); return i === -1 ? 999 : i; };
+      entries.sort((a, b) => idx(a[0]) - idx(b[0]));
+    } else {
+      entries.sort((a, b) => b[1] - a[1]);
+    }
+    const tot = entries.reduce((s, e) => s + e[1], 0);
+    if (!entries.length || tot === 0) { $(elId).innerHTML = '<div class="empty">No data</div>'; return; }
+    const mx = Math.max(...entries.map((e) => e[1]));
+    $(elId).innerHTML = entries.slice(0, 12).map(([k, v]) => `
+      <div>
+        <div class="hbar-top"><span>${esc(k)}</span><span>${fInt(v)} · ${((v / tot) * 100).toFixed(1)}%</span></div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${((v / mx) * 100).toFixed(1)}%"></div></div>
+      </div>`).join('');
+  }
+
+  function renderFunnel(elId, d, name) {
+    const raw = d.fun[name] || {};
+    const nums = Object.keys(raw).map(Number).sort((a, b) => a - b);
+    if (!nums.length) { $(elId).innerHTML = '<div class="empty">No data</div>'; return; }
+    const base = Math.max(1, raw[nums[0]]?.u.size || 0);
+    let worstIdx = -1, worstDrop = 0;
+    for (let i = 1; i < nums.length; i++) {
+      const p = raw[nums[i - 1]].u.size, c = raw[nums[i]].u.size;
+      if (p > 0 && 1 - c / p > worstDrop) { worstDrop = 1 - c / p; worstIdx = i; }
+    }
+    $(elId).innerHTML = nums.map((n, i) => {
+      const st = raw[n], u = st.u.size, pb = Math.min(100, (u / base) * 100);
+      const prev = i > 0 ? raw[nums[i - 1]].u.size : u;
+      const w = i === worstIdx && worstDrop >= 0.15;
+      return `
+        <div class="f-row">
+          <div class="f-name"><span class="f-num">${n}</span><span class="f-label">${esc(st.name)}</span>${w ? '<span class="f-drop">DROP</span>' : ''}</div>
+          <div class="f-track"><div class="f-fill ${w ? 'drop' : ''}" style="width:${pb.toFixed(1)}%"></div><div class="f-txt"><span>${fInt(u)}</span><span>${pb.toFixed(1)}%</span></div></div>
+          <div class="f-meta">${i === 0 ? 'anchor' : fPct(u, prev) + ' step'} · ${fInt(st.n)}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderErrors(d) {
+    const q = ($('errSearch').value || '').trim().toLowerCase();
+    const errs = Object.values(d.errs)
+      .filter((e) => !q || String(e.msg).toLowerCase().includes(q) || String(e.p).toLowerCase().includes(q))
+      .sort((a, b) => b.n - a.n);
+    $('errTable').querySelector('tbody').innerHTML = errs.length
+      ? errs.map((e) => `<tr><td>${esc(e.p)}</td><td style="max-width:460px;word-break:break-word"><code>${esc(e.msg)}</code></td><td class="r neg">${fInt(e.n)}</td><td class="r">${esc(fAgo(e.t))}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">No errors</td></tr>';
+  }
+
+  function render(d) {
+    const sortedDays = Object.keys(d.byDay).sort();
+    const lastDay = sortedDays[sortedDays.length - 1];
+    const latestDau = lastDay ? d.byDay[lastDay].u.size : 0;
+    const totalDau = d.dau.size;
+    const liveCcu = d.srvs.reduce((s, x) => s + (Number(x.ccu) || 0), 0);
+    const peakCcu = Math.max(0, ...Object.values(d.pccu).map(Number));
+    const avgSesMin = d.ses.n > 0 ? d.ses.s / d.ses.n / 60 : 0;
+    const avgPlayPerDauMin = totalDau > 0 ? (d.ses.s / 60) / totalDau : 0;
+    const playtimeHrs = d.ses.s / 3600;
+    const d1 = retRate(d.coh, 'd1'), d3 = retRate(d.coh, 'd3'), d7 = retRate(d.coh, 'd7'), d14 = retRate(d.coh, 'd14'), d30 = retRate(d.coh, 'd30');
+    const pu = d.rev.pu.size;
+    const payerConv = totalDau > 0 ? (pu / totalDau) * 100 : 0;
+    const arpdau = totalDau > 0 ? d.rev.robux / totalDau : 0;
+    const arppu = pu > 0 ? d.rev.robux / pu : 0;
+
+    // Show Custom Data tab only when custom game-specific tables have rows
+    const hasCustom = Object.keys(d.gst).length + Object.keys(d.mg).length + Object.keys(d.hz).length + Object.keys(d.dth).length > 0;
+    $('navCustom').classList.toggle('hidden', !hasCustom);
+
+    // OVERVIEW
+    $('ovKpis').innerHTML = kpiHtml([
+      { l: 'Live CCU', v: fInt(liveCcu), s: `${d.srvs.length} servers · Peak ${fInt(peakCcu)}` },
+      { l: 'Daily Active Users', v: fInt(latestDau || totalDau), s: `${fInt(totalDau)} unique (${days}D)` },
+      { l: 'Avg Playtime / DAU', v: avgPlayPerDauMin.toFixed(1) + 'm', s: `Session ${avgSesMin.toFixed(1)}m · ${playtimeHrs.toFixed(1)}h total`, bm: bmBadge(avgPlayPerDauMin, 'AveragePlayTimeMinutesPerDAU', 'm', 1) },
+      { l: 'D1 Retention', v: d1 !== null ? d1.toFixed(1) + '%' : '—', s: `D7 ${d7 !== null ? d7.toFixed(1) + '%' : '—'} · D30 ${d30 !== null ? d30.toFixed(1) + '%' : '—'}`, bm: bmBadge(d1, 'ForwardD1Retention', '%', 1) },
+      { l: 'Gross Revenue', v: `R$ ${fInt(d.rev.robux)}`, s: `ARPDAU R$${fDec(arpdau)} · ${fInt(pu)} payers`, bm: bmBadge(arpdau, 'ARPDAU', '', 2) },
+      { l: 'Payer Conversion', v: totalDau > 0 ? payerConv.toFixed(2) + '%' : '—', s: `ARPPU R$${fDec(arppu)}`, bm: bmBadge(payerConv, 'PayerConversionRate', '%', 2) },
+    ]);
+
+    killChart('ovTrend');
+    $('ovTrendTitle').textContent = days === 1 ? 'Hourly Active Users' : 'Daily Active Users';
+    $('ovTrendMeta').textContent = days === 1 ? 'UTC' : `${days}D`;
+    charts.ovTrend = new Chart($('ovTrend'), {
+      type: 'line',
+      data: days === 1
+        ? {
+            labels: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')),
+            datasets: [
+              { label: 'Users', data: Array.from({ length: 24 }, (_, h) => d.hc[h]?.size || 0), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)', fill: true, tension: 0.3, borderWidth: 1.8, pointRadius: 0 },
+              { label: 'Peak CCU', data: Array.from({ length: 24 }, (_, h) => d.pccu[h] || 0), borderColor: '#71717a', borderDash: [3, 3], tension: 0.3, borderWidth: 1.4, pointRadius: 0, yAxisID: 'y1' },
+            ],
+          }
+        : {
+            labels: sortedDays.map((x) => x.slice(5)),
+            datasets: [
+              { label: 'DAU', data: sortedDays.map((x) => d.byDay[x].u.size), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)', fill: true, tension: 0.3, borderWidth: 1.8, pointRadius: 2 },
+              { label: 'Plays', data: sortedDays.map((x) => d.byDay[x].joins), borderColor: '#71717a', tension: 0.3, borderWidth: 1.4, pointRadius: 0, yAxisID: 'y1' },
+            ],
+          },
+      options: baseOpts(true),
+    });
+
+    const retSeries = [d1, d7, d30];
+    const p50Series = [benchmarks.ForwardD1Retention?.p50 ?? null, benchmarks.ForwardD7Retention?.p50 ?? null, benchmarks.ForwardD30Retention?.p50 ?? null];
+    const p90Series = [benchmarks.ForwardD1Retention?.p90 ?? null, benchmarks.ForwardD7Retention?.p90 ?? null, benchmarks.ForwardD30Retention?.p90 ?? null];
+    const hasRetBm = p50Series.some((v) => v !== null) || p90Series.some((v) => v !== null);
+    $('ovRetMeta').textContent = hasRetBm ? 'vs P50 / P90' : '';
+    killChart('ovRet');
+    charts.ovRet = new Chart($('ovRet'), {
+      type: 'bar',
+      data: {
+        labels: ['D1', 'D7', 'D30'],
+        datasets: [
+          { label: 'Experience', data: retSeries.map((v) => v ?? 0), backgroundColor: 'rgba(59,130,246,0.75)', borderRadius: 4, maxBarThickness: 42 },
+          ...(hasRetBm ? [
+            { type: 'line', label: 'P50', data: p50Series, borderColor: '#71717a', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 3, spanGaps: true },
+            { type: 'line', label: 'P90', data: p90Series, borderColor: '#22c55e', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 3, spanGaps: true },
+          ] : []),
+        ],
+      },
+      options: { ...baseOpts(false), scales: { x: { ticks: { color: '#63636b' }, grid: { display: false }, border: { color: '#1c1c20' } }, y: { ticks: { color: '#63636b', callback: (v) => v + '%' }, grid: { color: '#141418' }, border: { display: false }, beginAtZero: true } } },
+    });
+
+    const onbKey = Object.keys(d.fun).includes('Onboarding') ? 'Onboarding' : (Object.keys(d.fun)[0] || '');
+    renderFunnel('ovOnb', d, onbKey);
+    $('ovLive').innerHTML = d.live.length
+      ? d.live.slice(0, 20).map((it) => `<div class="feed-row"><span class="feed-t">${esc(fAgo(it.t))}</span><span class="feed-k">${esc(it.k || 'evt')}</span><span class="feed-m">${esc(it.m)}</span></div>`).join('')
+      : '<div class="empty">No events</div>';
+
+    // ENGAGEMENT
+    const stickiness = totalDau > 0 ? (latestDau / totalDau) * 100 : 0;
+    $('engKpis').innerHTML = kpiHtml([
+      { l: 'Avg Session Time', v: avgSesMin.toFixed(1) + 'm', s: `Min ${fSec(d.ses.n ? d.ses.mn : 0)} · Max ${fSec(d.ses.mx)}` },
+      { l: 'Avg Playtime / DAU', v: avgPlayPerDauMin.toFixed(1) + 'm', s: `${playtimeHrs.toFixed(1)}h total · ${fInt(d.ses.n)} sessions`, bm: bmBadge(avgPlayPerDauMin, 'AveragePlayTimeMinutesPerDAU', 'm', 1) },
+      { l: 'Sessions / User', v: totalDau > 0 ? (d.ses.n / totalDau).toFixed(2) : '—', s: 'Average per unique user' },
+      { l: days >= 30 ? 'Stickiness (DAU/MAU)' : 'Stickiness (DAU/Period)', v: totalDau > 0 ? stickiness.toFixed(1) + '%' : '—', s: `${fInt(d.un.size)} new · ${fInt(d.ur.size)} returning`, bm: bmBadge(stickiness, 'DauMauStickiness', '%', 1) },
+    ]);
+    killChart('engNewRet');
+    charts.engNewRet = new Chart($('engNewRet'), {
+      type: 'bar',
+      data: {
+        labels: sortedDays.map((x) => x.slice(5)),
+        datasets: [
+          { label: 'New', data: sortedDays.map((x) => d.byDay[x].un.size), backgroundColor: 'rgba(59,130,246,0.8)', borderRadius: 2 },
+          { label: 'Returning', data: sortedDays.map((x) => d.byDay[x].ur.size), backgroundColor: '#27272a', borderRadius: 2 },
+        ],
+      },
+      options: { ...baseOpts(false), scales: { x: { stacked: true, ticks: { color: '#63636b' }, grid: { display: false }, border: { color: '#1c1c20' } }, y: { stacked: true, ticks: { color: '#63636b' }, grid: { color: '#141418' }, border: { display: false }, beginAtZero: true } } },
+    });
+    killChart('engBuckets');
+    charts.engBuckets = new Chart($('engBuckets'), {
+      type: 'bar',
+      data: { labels: BUCKETS, datasets: [{ label: 'Sessions', data: BUCKETS.map((b) => d.ses.b[b] || 0), backgroundColor: '#3f3f46', hoverBackgroundColor: '#3b82f6', borderRadius: 4 }] },
+      options: { ...baseOpts(false), plugins: { ...baseOpts().plugins, legend: { display: false } } },
+    });
+    killChart('engHourly');
+    charts.engHourly = new Chart($('engHourly'), {
+      type: 'bar',
+      data: {
+        labels: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')),
+        datasets: [
+          { label: 'Users', data: Array.from({ length: 24 }, (_, h) => d.hc[h]?.size || 0), backgroundColor: '#27272a', borderRadius: 2 },
+          { type: 'line', label: 'Peak CCU', data: Array.from({ length: 24 }, (_, h) => d.pccu[h] || 0), borderColor: '#3b82f6', borderWidth: 1.6, pointRadius: 0, tension: 0.3 },
+        ],
+      },
+      options: baseOpts(false),
+    });
+    renderHbars('engPlat', d.plat);
+
+    // RETENTION
+    $('retKpis').innerHTML = kpiHtml([
+      { l: 'D1', v: d1 !== null ? d1.toFixed(1) + '%' : '—', bm: bmBadge(d1, 'ForwardD1Retention', '%', 1) },
+      { l: 'D3', v: d3 !== null ? d3.toFixed(1) + '%' : '—' },
+      { l: 'D7', v: d7 !== null ? d7.toFixed(1) + '%' : '—', bm: bmBadge(d7, 'ForwardD7Retention', '%', 1) },
+      { l: 'D14', v: d14 !== null ? d14.toFixed(1) + '%' : '—' },
+      { l: 'D30', v: d30 !== null ? d30.toFixed(1) + '%' : '—', bm: bmBadge(d30, 'ForwardD30Retention', '%', 1) },
+    ]);
+    const rLabels = ['D0', 'D1', 'D3', 'D7', 'D14', 'D30'];
+    const p50Curve = [100, benchmarks.ForwardD1Retention?.p50 ?? null, null, benchmarks.ForwardD7Retention?.p50 ?? null, null, benchmarks.ForwardD30Retention?.p50 ?? null];
+    const p90Curve = [100, benchmarks.ForwardD1Retention?.p90 ?? null, null, benchmarks.ForwardD7Retention?.p90 ?? null, null, benchmarks.ForwardD30Retention?.p90 ?? null];
+    const hasCurveBm = p50Curve.slice(1).some((v) => v !== null) || p90Curve.slice(1).some((v) => v !== null);
+    $('retMeta').textContent = hasCurveBm ? 'Dashed lines = Roblox P50 / P90' : '';
+    killChart('retCurve');
+    charts.retCurve = new Chart($('retCurve'), {
+      type: 'line',
+      data: {
+        labels: rLabels,
+        datasets: [
+          { label: 'Experience', data: [100, d1, d3, d7, d14, d30], borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.08)', fill: true, tension: 0.25, borderWidth: 1.8, pointRadius: 3, spanGaps: true },
+          ...(hasCurveBm ? [
+            { label: 'P50', data: p50Curve, borderColor: '#71717a', borderDash: [4, 4], borderWidth: 1.4, pointRadius: 2, spanGaps: true },
+            { label: 'P90', data: p90Curve, borderColor: '#22c55e', borderDash: [4, 4], borderWidth: 1.4, pointRadius: 2, spanGaps: true },
+          ] : []),
+        ],
+      },
+      options: { ...baseOpts(false), scales: { x: { ticks: { color: '#63636b' }, grid: { display: false }, border: { color: '#1c1c20' } }, y: { ticks: { color: '#63636b', callback: (v) => v + '%' }, grid: { color: '#141418' }, border: { display: false }, beginAtZero: true, max: 100 } } },
+    });
+    const cDays = Object.keys(d.coh).sort().reverse();
+    $('retTable').querySelector('tbody').innerHTML = cDays.length ? cDays.map((cd) => {
+      const bks = d.coh[cd], d0 = bks.d0?.size || 0;
+      const cell = (k) => {
+        if (!d0 || !bks[k]) return '<td class="r" style="color:var(--muted)">—</td>';
+        const pct = (bks[k].size / d0) * 100;
+        const alpha = Math.min(0.55, Math.max(0.08, pct / 85));
+        return `<td class="heat" style="background:rgba(59,130,246,${alpha.toFixed(2)})">${pct.toFixed(1)}%</td>`;
+      };
+      return `<tr><td><strong>${esc(cd)}</strong></td><td class="r">${fInt(d0)}</td>${cell('d1')}${cell('d3')}${cell('d7')}${cell('d14')}${cell('d30')}</tr>`;
+    }).join('') : '<tr><td colspan="7" class="empty">No cohort data</td></tr>';
+
+    // MONETIZATION
+    $('monKpis').innerHTML = kpiHtml([
+      { l: 'Gross Revenue', v: `R$ ${fInt(d.rev.robux)}`, s: `Est. net R$ ${fInt(d.rev.robux * 0.7)}` },
+      { l: 'Paying Users', v: fInt(pu), s: `${fInt(d.rev.tx)} transactions` },
+      { l: 'Payer Conversion', v: totalDau > 0 ? payerConv.toFixed(2) + '%' : '—', bm: bmBadge(payerConv, 'PayerConversionRate', '%', 2) },
+      { l: 'ARPDAU', v: `R$ ${fDec(arpdau)}`, bm: bmBadge(arpdau, 'ARPDAU', '', 2) },
+      { l: 'ARPPU', v: `R$ ${fDec(arppu)}`, bm: bmBadge(arppu, 'AverageRevenuePerPayingUser', '', 2) },
+    ]);
+    killChart('monDaily');
+    charts.monDaily = new Chart($('monDaily'), {
+      type: 'bar',
+      data: {
+        labels: sortedDays.map((x) => x.slice(5)),
+        datasets: [
+          { label: 'GamePasses', data: sortedDays.map((x) => d.byDay[x].gp), backgroundColor: 'rgba(59,130,246,0.82)', borderRadius: 2 },
+          { label: 'DevProducts', data: sortedDays.map((x) => d.byDay[x].dp), backgroundColor: '#27272a', borderRadius: 2 },
+        ],
+      },
+      options: { ...baseOpts(false), scales: { x: { stacked: true, ticks: { color: '#63636b' }, grid: { display: false }, border: { color: '#1c1c20' } }, y: { stacked: true, ticks: { color: '#63636b' }, grid: { color: '#141418' }, border: { display: false }, beginAtZero: true } } },
+    });
+    killChart('monSplit');
+    charts.monSplit = new Chart($('monSplit'), {
+      type: 'doughnut',
+      data: {
+        labels: ['GamePasses', 'DevProducts'],
+        datasets: [{ data: (d.rev.gp + d.rev.dp) > 0 ? [d.rev.gp, d.rev.dp] : [1, 0], backgroundColor: ['#3b82f6', '#27272a'], borderColor: '#0b0b0d', borderWidth: 2 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom', labels: { color: '#a1a1aa', boxWidth: 10, font: { size: 11 } } } } },
+    });
+    const skus = Object.entries(d.rev.skus).sort((a, b) => b[1].r - a[1].r);
+    $('monTable').querySelector('tbody').innerHTML = skus.length
+      ? skus.map(([sku, i]) => `<tr><td><strong>${esc(sku)}</strong></td><td>${esc(i.k)}</td><td class="r">${fInt(i.n)}</td><td class="r">${fInt(i.u.size)}</td><td class="r neu">R$ ${fInt(i.r)}</td><td class="r">${fPct(i.r, d.rev.robux)}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">No transactions</td></tr>';
+
+    // ACQUISITION
+    const friendUsers = (d.acq['Friend Join']?.size || 0) + (d.acq['Friend Referral']?.size || 0);
+    $('acqKpis').innerHTML = kpiHtml([
+      { l: 'New Users', v: fInt(d.un.size), s: fPct(d.un.size, totalDau) + ' of unique' },
+      { l: 'Returning Users', v: fInt(d.ur.size), s: fPct(d.ur.size, totalDau) + ' of unique' },
+      { l: 'Total Plays', v: fInt(d.cnt.joins || 0) },
+      { l: 'Friend / Referral', v: fPct(friendUsers, Object.values(d.acq).reduce((s, x) => s + x.size, 0)), s: `${fInt(friendUsers)} users` },
+    ]);
+    renderHbars('acqSources', d.acq);
+
+    // AUDIENCE
+    const premPct = totalDau > 0 ? (d.prem.size / totalDau) * 100 : 0;
+    const topCtry = Object.entries(d.ctry).sort((a, b) => b[1].size - a[1].size)[0];
+    const topLoc = Object.entries(d.loc).sort((a, b) => b[1].size - a[1].size)[0];
+    $('audKpis').innerHTML = kpiHtml([
+      { l: 'Unique Users', v: fInt(totalDau) },
+      { l: 'Roblox Premium', v: d.prem.size ? premPct.toFixed(1) + '%' : '—', s: d.prem.size ? `${fInt(d.prem.size)} users` : '' },
+      { l: 'Top Country', v: topCtry ? topCtry[0] : '—', s: topCtry ? fPct(topCtry[1].size, totalDau) : '' },
+      { l: 'Top Language', v: topLoc ? topLoc[0] : '—', s: topLoc ? fPct(topLoc[1].size, totalDau) : '' },
+    ]);
+    renderHbars('audCountries', d.ctry);
+    renderHbars('audLocales', d.loc);
+    renderHbars('audAges', d.age, AGE_BUCKETS);
+    renderHbars('audPlat', d.plat);
+
+    // ECONOMY
+    const curs = Object.keys(d.econ).sort();
+    if (curs.length && !curs.includes(activeCurrency)) activeCurrency = curs[0];
+    $('econCurTabs').innerHTML = curs.map((c) => `<button class="pill ${c === activeCurrency ? 'active' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+    $('econCurTabs').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { activeCurrency = b.dataset.c; render(lastData); };
+    });
+    const ec = d.econ[activeCurrency] || { in: 0, out: 0, srcN: 0, sinkN: 0, balS: 0, balN: 0, src: {}, sink: {}, u: new Set() };
+    const net = ec.in - ec.out;
+    $('econKpis').innerHTML = kpiHtml([
+      { l: 'Sources', v: fInt(ec.in), s: `${fInt(ec.srcN)} events` },
+      { l: 'Sinks', v: fInt(ec.out), s: `${fInt(ec.sinkN)} events` },
+      { l: 'Net Flow', v: (net >= 0 ? '+' : '') + fInt(net), s: activeCurrency || '—' },
+      { l: 'Avg Balance', v: ec.balN > 0 ? fInt(ec.balS / ec.balN) : '—', s: `${fInt(ec.u.size)} users` },
+    ]);
+    const eRows = [
+      ...Object.entries(ec.src).map(([k, v]) => ({ k, v, src: true })),
+      ...Object.entries(ec.sink).map(([k, v]) => ({ k, v: -v, src: false })),
+    ].sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 12);
+    killChart('econChart');
+    charts.econChart = new Chart($('econChart'), {
+      type: 'bar',
+      data: {
+        labels: eRows.length ? eRows.map((r) => r.k) : ['No data'],
+        datasets: [{ data: eRows.length ? eRows.map((r) => r.v) : [0], backgroundColor: eRows.map((r) => r.src ? 'rgba(34,197,94,0.72)' : 'rgba(239,68,68,0.68)'), borderRadius: 3 }],
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: baseOpts().plugins.tooltip },
+        scales: { x: { ticks: { color: '#63636b' }, grid: { color: '#141418' }, border: { display: false } }, y: { ticks: { color: '#a1a1aa', font: { size: 11 } }, grid: { display: false }, border: { color: '#1c1c20' } } },
+      },
+    });
+    const srcE = Object.entries(ec.src).sort((a, b) => b[1] - a[1]);
+    $('econSrcTbl').querySelector('tbody').innerHTML = srcE.length ? srcE.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r pos">${fInt(v)}</td><td class="r">${fPct(v, ec.in)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">No data</td></tr>';
+    const snkE = Object.entries(ec.sink).sort((a, b) => b[1] - a[1]);
+    $('econSinkTbl').querySelector('tbody').innerHTML = snkE.length ? snkE.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="r neg">${fInt(v)}</td><td class="r">${fPct(v, ec.out)}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">No data</td></tr>';
+
+    // FUNNELS
+    const fNames = Object.keys(d.fun).sort((a, b) => a === 'Onboarding' ? -1 : b === 'Onboarding' ? 1 : a.localeCompare(b));
+    if (fNames.length && !fNames.includes(activeFunnel)) activeFunnel = fNames[0];
+    $('funnelTabs').innerHTML = fNames.map((fn) => `<button class="pill ${fn === activeFunnel ? 'active' : ''}" data-fn="${esc(fn)}">${esc(fn)}</button>`).join('');
+    $('funnelTabs').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        activeFunnel = b.dataset.fn;
+        $('funnelTabs').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x.dataset.fn === activeFunnel));
+        $('funnelTitle').textContent = activeFunnel || 'Funnel';
+        renderFunnel('funnelBody', lastData, activeFunnel);
+      };
+    });
+    $('funnelTitle').textContent = activeFunnel || 'Funnel';
+    renderFunnel('funnelBody', d, activeFunnel);
+
+    // EXPLORE
+    const evNames = [...new Set(Object.values(d.ev).map((x) => x.name))].sort();
+    if (evNames.length && !evNames.includes(activeEvent)) activeEvent = evNames[0];
+    $('evSelect').innerHTML = evNames.length
+      ? evNames.map((n) => `<option value="${esc(n)}" ${n === activeEvent ? 'selected' : ''}>${esc(n)}</option>`).join('')
+      : '<option>No events</option>';
+    $('evSelect').onchange = () => { activeEvent = $('evSelect').value; render(lastData); };
+    const matchedEv = Object.values(d.ev).filter((x) => x.name === activeEvent);
+    const evU = new Set(); let evN = 0, evSum = 0, evMin = Infinity, evMax = -Infinity;
+    for (const e of matchedEv) { evN += e.n; evSum += e.s; evMin = Math.min(evMin, e.mn); evMax = Math.max(evMax, e.mx); for (const h of e.u) evU.add(h); }
+    $('evKpis').innerHTML = kpiHtml([
+      { l: 'Count', v: fInt(evN) },
+      { l: 'Unique Users', v: fInt(evU.size) },
+      { l: 'Sum', v: fInt(evSum) },
+      { l: 'Average', v: evN > 0 ? fDec(evSum / evN, 1) : '—' },
+      { l: 'Min / Max', v: evN > 0 ? `${evMin} / ${evMax}` : '—' },
+    ]);
+    matchedEv.sort((a, b) => b.n - a.n);
+    $('evTable').querySelector('tbody').innerHTML = matchedEv.length
+      ? matchedEv.map((e) => `<tr><td>${esc(e.f[0] || '—')}</td><td>${esc(e.f[1] || '—')}</td><td>${esc(e.f[2] || '—')}</td><td class="r">${fInt(e.n)}</td><td class="r">${fInt(e.u.size)}</td><td class="r">${fDec(e.s, 1)}</td><td class="r">${e.n > 0 ? fDec(e.s / e.n, 1) : '—'}</td><td class="r">${e.mn} / ${e.mx}</td></tr>`).join('')
+      : '<tr><td colspan="8" class="empty">No data</td></tr>';
+
+    // PERFORMANCE
+    const avgFps = d.perf.fpsN > 0 ? d.perf.fpsS / d.perf.fpsN : 0;
+    const avgMem = d.perf.memN > 0 ? d.perf.memS / d.perf.memN : 0;
+    const avgPing = d.perf.pingN > 0 ? d.perf.pingS / d.perf.pingN : 0;
+    const byPlace = {};
+    for (const s of d.srvs) byPlace[s.p || 'server'] = (byPlace[s.p || 'server'] || 0) + (Number(s.ccu) || 0);
+    const placeStr = Object.entries(byPlace).map(([k, v]) => `${k} ${v}`).join(' · ');
+    $('perfKpis').innerHTML = kpiHtml([
+      { l: 'Live CCU', v: fInt(liveCcu), s: placeStr },
+      { l: 'Active Servers', v: fInt(d.srvs.length) },
+      { l: 'Avg Server FPS', v: avgFps > 0 ? avgFps.toFixed(1) : '—' },
+      { l: 'Avg Memory', v: avgMem > 0 ? fInt(avgMem) + ' MB' : '—' },
+      { l: 'Avg Ping', v: avgPing > 0 ? fInt(avgPing) + ' ms' : '—' },
+    ]);
+    $('srvTable').querySelector('tbody').innerHTML = d.srvs.length
+      ? d.srvs.map((s) => `<tr><td><code>${esc(s.id)}</code></td><td>${esc(s.p)}</td><td class="r">${fInt(s.ccu)}</td><td class="r">${s.fps || '—'}</td><td class="r">${s.mem || '—'}</td><td class="r">${s.ping || '—'}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">No active servers</td></tr>';
+
+    // ERROR REPORT
+    const errList = Object.values(d.errs);
+    const errTot = errList.reduce((s, e) => s + e.n, 0);
+    const errPlaces = new Set(errList.map((e) => e.p)).size;
+    $('errKpis').innerHTML = kpiHtml([
+      { l: 'Total Occurrences', v: fInt(errTot) },
+      { l: 'Unique Errors', v: fInt(errList.length) },
+      { l: 'Affected Places', v: fInt(errPlaces) },
+    ]);
+    renderErrors(d);
+
+    // CUSTOM DATA (auto-shown only when populated)
+    if (hasCustom) {
+      const ent = Object.entries(d.gst).map(([id, g]) => ({
+        id, sv: g.sv, rg: g.rg, dn: g.dn,
+        rate: (g.sv + g.rg) > 0 ? (g.rg / (g.sv + g.rg)) * 100 : 0,
+        avg: g.sv > 0 ? g.t / g.sv : 0,
+      })).sort((a, b) => b.dn - a.dn);
+      $('cEntTable').querySelector('tbody').innerHTML = ent.length
+        ? ent.map((r) => `<tr><td><strong>${esc(r.id)}</strong></td><td class="r">${fInt(r.sv)}</td><td class="r">${fInt(r.rg)}</td><td class="r">${r.rate.toFixed(1)}%</td><td class="r">${fInt(r.dn)}</td><td class="r">${r.avg > 0 ? fSec(r.avg) : '—'}</td></tr>`).join('')
+        : '<tr><td colspan="6" class="empty">No data</td></tr>';
+
+      killChart('cDthChart');
+      const de = Object.entries(d.dth).sort((a, b) => b[1] - a[1]);
+      charts.cDthChart = new Chart($('cDthChart'), {
+        type: 'doughnut',
+        data: { labels: de.length ? de.map((e) => e[0]) : ['None'], datasets: [{ data: de.length ? de.map((e) => e[1]) : [1], backgroundColor: ['#3b82f6', '#71717a', '#ef4444', '#f59e0b', '#27272a'], borderColor: '#0b0b0d', borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { position: 'right', labels: { color: '#a1a1aa', boxWidth: 10, font: { size: 11 } } } } },
+      });
+
+      const mgs = Object.entries(d.mg).sort((a, b) => b[1].ok - a[1].ok);
+      $('cMgTable').querySelector('tbody').innerHTML = mgs.length
+        ? mgs.map(([k, m]) => `<tr><td><strong>${esc(k)}</strong></td><td class="r pos">${fInt(m.ok)}</td><td class="r">${fInt(m.miss)}</td><td class="r neg">${fInt(m.burn)}</td><td class="r">${m.ok > 0 ? (m.t / m.ok).toFixed(1) : '—'}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="empty">No data</td></tr>';
+
+      const hzs = Object.entries(d.hz).map(([k, h]) => ({ n: k, s: h.start, ok: h.ok, f: h.fail, a: h.ok > 0 ? fSec(h.t / h.ok) : '—' }));
+      for (const [k, v] of Object.entries(d.tp)) {
+        if (k.endsWith('_ok')) {
+          const base = k.slice(0, -3), f = d.tp[base + '_fail'] || 0;
+          hzs.push({ n: base, s: v + f, ok: v, f, a: '—' });
+        }
+      }
+      $('cHzTable').querySelector('tbody').innerHTML = hzs.length
+        ? hzs.map((h) => `<tr><td><strong>${esc(h.n)}</strong></td><td class="r">${fInt(h.s)}</td><td class="r pos">${fInt(h.ok)}</td><td class="r ${h.f > 0 ? 'neg' : ''}">${fInt(h.f)}</td><td class="r">${h.a}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="empty">No data</td></tr>';
+    }
+  }
+
+  async function loadLive() {
+    if (!cfg.universeId || !cfg.store) { openModal(); return; }
+    demoMode = false; showErr(''); setStatus('', 'Loading');
+    try {
+      const today = utcDay(0), tasks = [];
+      for (let i = 0; i < days; i++) {
+        const dt = utcDay(i);
+        for (let s = 0; s < cfg.shards; s++) tasks.push({ key: `d_${dt}_${s}`, cacheable: dt !== today, type: 'day' });
+      }
+      for (let s = 0; s < cfg.shards; s++) tasks.push({ key: `live_${s}`, cacheable: false, type: 'live' });
+      const dayDocs = [], liveDocs = [];
+      for (let i = 0; i < tasks.length; i += 6) {
+        const slice = tasks.slice(i, i + 6);
+        const res = await Promise.all(slice.map((t) => fetchEntry(t.key, t.cacheable)));
+        res.forEach((v, idx) => { if (v) (slice[idx].type === 'day' ? dayDocs : liveDocs).push(v); });
+      }
+      await loadBenchmarks();
+      lastData = mergeDocs(dayDocs, liveDocs);
+      render(lastData);
+      setStatus('ok', 'Live');
+    } catch (e) {
+      const isCors = /failed to fetch|networkerror|cors/i.test(String(e.message));
+      setStatus('err', isCors ? 'CORS' : 'Error');
+      showErr(isCors
+        ? 'Browser blocked by CORS on apis.roblox.com. Set a Relay URL in Settings.'
+        : String(e.message));
+    }
+  }
+
+  function loadDemo() {
+    demoMode = true; showErr('');
+    benchmarks = {
+      ForwardD1Retention: { p10: 11, p50: 21.5, p90: 34.0 },
+      ForwardD7Retention: { p10: 3.5, p50: 8.2, p90: 16.5 },
+      ForwardD30Retention: { p10: 1.2, p50: 3.0, p90: 7.4 },
+      AveragePlayTimeMinutesPerDAU: { p10: 8.0, p50: 16.0, p90: 28.0 },
+      DauMauStickiness: { p10: 10.0, p50: 18.0, p90: 30.0 },
+      PayerConversionRate: { p10: 0.6, p50: 1.8, p90: 4.2 },
+      ARPDAU: { p10: 0.4, p50: 1.5, p90: 4.8 },
+      AverageRevenuePerPayingUser: { p10: 45, p50: 95, p90: 210 },
+    };
+    bmMeta = null;
+    updateBmChip();
+
+    const rnd = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+    const now = Math.floor(Date.now() / 1000);
+    const dayDocs = [];
+    for (let i = Math.min(days, 30) - 1; i >= 0; i--) {
+      const day = utcDay(i), dau = rnd(140, 290);
+      const u = Array.from({ length: dau }, (_, k) => `u${i}_${k}`);
+      const un = u.slice(0, Math.round(dau * 0.34)), ur = u.slice(un.length);
+      const hc = {}, hr = {}, pccu = {};
+      for (let h = 0; h < 24; h++) {
+        const c = Math.max(3, Math.round(dau * (0.04 + 0.08 * Math.sin((h / 24) * Math.PI * 1.1))));
+        hc[h] = u.slice(0, c); hr[h] = c * 6; pccu[h] = Math.max(2, Math.round(c * 0.72));
+      }
+      const coh = { [day]: { d0: un } };
+      if (i >= 1) coh[day].d1 = un.slice(0, Math.round(un.length * (0.24 + Math.random() * 0.08)));
+      if (i >= 3) coh[day].d3 = un.slice(0, Math.round(un.length * 0.16));
+      if (i >= 7) coh[day].d7 = un.slice(0, Math.round(un.length * 0.11));
+      if (i >= 14) coh[day].d14 = un.slice(0, Math.round(un.length * 0.07));
+      const mkF = (names, st) => {
+        const f = {}; let c = st;
+        names.forEach((nm, idx) => { f[idx + 1] = { name: nm, n: Math.round(c * 1.15), u: u.slice(0, Math.max(1, c)) }; c = Math.round(c * (idx === 1 ? 0.62 : 0.8)); });
+        return f;
+      };
+      const gp = rnd(199, 696), dp = rnd(120, 560), pu = un.slice(0, rnd(4, 12));
+      dayDocs.push({
+        day, u, un, ur, prem: u.slice(0, Math.round(dau * 0.14)), hc, hr, pccu, coh,
+        pl: { main: dau, lobby: Math.round(dau * 0.85) },
+        cnt: { joins: dau + rnd(30, 80), new_players: un.length },
+        ses: { n: dau + rnd(40, 110), s: (dau + 70) * rnd(580, 920), mn: 18, mx: 3940, b: { '<1m': rnd(10, 24), '1-5m': rnd(26, 48), '5-15m': rnd(54, 96), '15-30m': rnd(42, 76), '30-60m': rnd(18, 36), '60m+': rnd(6, 15) } },
+        plat: { Desktop: u.slice(0, Math.round(dau * 0.48)), Mobile: u.slice(Math.round(dau * 0.48), Math.round(dau * 0.84)), Tablet: u.slice(Math.round(dau * 0.84), Math.round(dau * 0.94)), Console: u.slice(Math.round(dau * 0.94)) },
+        ctry: { US: u.slice(0, Math.round(dau * 0.36)), GB: u.slice(0, Math.round(dau * 0.13)), BR: u.slice(0, Math.round(dau * 0.11)), DE: u.slice(0, Math.round(dau * 0.09)), PH: u.slice(0, Math.round(dau * 0.08)), CA: u.slice(0, Math.round(dau * 0.07)) },
+        loc: { EN: u.slice(0, Math.round(dau * 0.58)), PT: u.slice(0, Math.round(dau * 0.12)), ES: u.slice(0, Math.round(dau * 0.1)), DE: u.slice(0, Math.round(dau * 0.07)), RU: u.slice(0, Math.round(dau * 0.06)) },
+        age: { '<30d': u.slice(0, Math.round(dau * 0.11)), '1-6m': u.slice(0, Math.round(dau * 0.18)), '6-12m': u.slice(0, Math.round(dau * 0.16)), '1-3y': u.slice(0, Math.round(dau * 0.31)), '3y+': u.slice(0, Math.round(dau * 0.24)) },
+        acq: { 'Home / Search / Direct': u.slice(0, Math.round(dau * 0.64)), 'Friend Join': u.slice(0, Math.round(dau * 0.21)), 'Friend Referral': u.slice(0, Math.round(dau * 0.08)), 'Launch / Link': u.slice(0, Math.round(dau * 0.05)), 'External Teleport': u.slice(0, Math.round(dau * 0.02)) },
+        rev: { robux: gp + dp, gp, dp, tx: rnd(6, 20), pu, skus: { pass_vip: { n: rnd(1, 3), r: 199 * 2, k: 'GamePass', u: pu.slice(0, 2) }, pass_boost: { n: rnd(1, 2), r: 149, k: 'GamePass', u: pu.slice(0, 1) }, coins_500: { n: rnd(2, 5), r: 99 * 3, k: 'DevProduct', u: pu.slice(0, 3) }, starter_bundle: { n: rnd(1, 3), r: 149 * 2, k: 'DevProduct', u: pu.slice(0, 2) } } },
+        perf: { fpsS: 59.4, fpsN: 1, memS: 384, memN: 1, pingS: 72, pingN: 1 },
+        errs: i === 0 ? { e1: { p: 'main', msg: 'ServerScriptService.Match:142: attempt to index nil with Character', n: 4, t: now - 310 } } : {},
+        econ: {
+          Coins: { in: rnd(4200, 7400), out: rnd(2800, 5200), srcN: 84, sinkN: 31, balS: dau * 420, balN: dau, u: u.slice(0, Math.round(dau * 0.72)), src: { 'Gameplay:match_reward': 3900, 'Gameplay:daily_login': 1200, 'IAP:coins_500': 900 }, sink: { 'Shop:item_crate': 1900, 'Shop:upgrade_speed': 1300, 'Shop:cosmetic': 750 } },
+          Gems: { in: rnd(120, 260), out: rnd(90, 210), srcN: 18, sinkN: 11, balS: dau * 34, balN: dau, u: pu, src: { 'IAP:starter_bundle': 140, 'Gameplay:milestone': 55 }, sink: { 'Shop:rare_bundle': 130 } },
+        },
+        fun: {
+          Onboarding: mkF(['Joined', 'Started Tutorial', 'First Action', 'Completed Objective', 'Finished Round'], un.length),
+          CoreLoop: mkF(['Entered Match', 'Midpoint', 'Completed', 'Claimed Reward'], Math.round(dau * 0.86)),
+          Store: mkF(['Opened Store', 'Viewed Item', 'Clicked Buy', 'Completed Purchase'], Math.round(dau * 0.44)),
+        },
+        ev: {
+          'RoundEnd|Win|Normal': { name: 'RoundEnd', f: ['outcome=Win', 'mode=Normal', ''], n: rnd(30, 70), s: rnd(9000, 18000), mn: 180, mx: 640, u: u.slice(0, 42) },
+          'RoundEnd|Fail|Normal': { name: 'RoundEnd', f: ['outcome=Fail', 'mode=Normal', ''], n: rnd(12, 32), s: rnd(2400, 6200), mn: 95, mx: 410, u: u.slice(0, 24) },
+          'ItemUsed|Boost|Stage2': { name: 'ItemUsed', f: ['item=Boost', 'stage=2', ''], n: rnd(18, 44), s: rnd(18, 44), mn: 1, mx: 1, u: u.slice(0, 19) },
+        },
+      });
+    }
+    lastData = mergeDocs(dayDocs, [{
+      items: [
+        { t: now - 14, k: 'join', m: 'New user joined lobby' },
+        { t: now - 49, k: 'iap', m: 'GamePass pass_vip (R$199)' },
+        { t: now - 92, k: 'shop', m: 'Purchased item_crate (250 Coins)' },
+        { t: now - 160, k: 'join', m: 'User joined main' },
+      ],
+      srvs: {
+        a8f21b9c: { ccu: 18, p: 'main', fps: 59.7, mem: 418, ping: 68, t: now - 15 },
+        c3e90d11: { ccu: 11, p: 'lobby', fps: 60.0, mem: 294, ping: 59, t: now - 22 },
+      },
+    }]);
+    render(lastData);
+    setStatus('demo', 'Demo');
+  }
+
+  // Navigation
+  const closeDrawer = () => { $('sidebar').classList.remove('open'); $('backdrop').classList.remove('open'); };
+  $('menuBtn').onclick = () => { $('sidebar').classList.add('open'); $('backdrop').classList.add('open'); };
+  $('backdrop').onclick = closeDrawer;
+
+  $('mainNav').querySelectorAll('button[data-page]').forEach((b) => {
+    b.onclick = () => {
+      $('mainNav').querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      activePage = b.dataset.page;
+      $('pageTitle').textContent = TITLES[activePage] || activePage;
+      document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+      $('page-' + activePage).classList.add('active');
+      closeDrawer();
+      if (lastData) render(lastData);
+    };
+  });
+
+  $('rangeSeg').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      $('rangeSeg').querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      days = Number(b.dataset.days);
+      if (demoMode) loadDemo(); else loadLive();
+    };
+  });
+
+  $('errSearch').oninput = () => { if (lastData) renderErrors(lastData); };
+  $('statusBtn').onclick = () => { if (demoMode) loadDemo(); else loadLive(); };
+
+  // Settings Modal
+  const openModal = () => {
+    $('inUni').value = cfg.universeId;
+    $('inStore').value = cfg.store;
+    $('inShards').value = cfg.shards;
+    $('inKey').value = cfg.apiKey;
+    $('inProxy').value = cfg.proxyUrl;
+    $('inBmType').value = cfg.bmType;
+    $('settingsModal').classList.remove('hidden');
+  };
+  const closeModal = () => $('settingsModal').classList.add('hidden');
+  $('settingsBtn').onclick = openModal;
+  $('closeModalBtn').onclick = closeModal;
+  $('settingsModal').onclick = (e) => { if (e.target === $('settingsModal')) closeModal(); };
+  $('saveBtn').onclick = () => {
+    cfg = {
+      universeId: $('inUni').value.trim(),
+      store: $('inStore').value.trim(),
+      shards: Math.max(1, Math.min(16, Number($('inShards').value) || 4)),
+      apiKey: $('inKey').value.trim(),
+      proxyUrl: $('inProxy').value.trim(),
+      bmType: $('inBmType').value,
+    };
+    saveCfg();
+    sessionStorage.clear();
+    closeModal();
+    loadLive();
+  };
+  $('clearBtn').onclick = () => {
+    cfg.apiKey = ''; cfg.universeId = ''; cfg.store = '';
+    saveCfg(); sessionStorage.clear();
+    $('inKey').value = ''; $('inUni').value = ''; $('inStore').value = '';
+    setStatus('', 'Cleared');
+  };
+  $('demoBtn').onclick = () => { closeModal(); loadDemo(); };
+
+  // Silent 60s background refresh when connected
+  pollTimer = setInterval(() => {
+    if (!demoMode && cfg.universeId && cfg.store && (cfg.apiKey || (cfg.proxyUrl && cfg.proxyUrl !== location.origin))) {
+      loadLive();
+    }
+  }, 60_000);
+
+  if (cfg.universeId && cfg.store && (cfg.apiKey || (cfg.proxyUrl && cfg.proxyUrl !== location.origin))) {
+    loadLive();
+  } else {
+    loadDemo();
+    openModal();
+  }
+})();
+</script>
+</body>
+</html>

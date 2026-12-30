@@ -1,0 +1,9 @@
+name = "roblox-analytics-relay"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Optional locks (leave commented to use with any universe/DataStore via your own API key):
+# UNIVERSE_ID = "10797428519"
+# ALLOWED_STORES = "Analytics_v1,Analytics_test_v1"
+# ALLOWED_ORIGIN = "https://your-username.github.io"
