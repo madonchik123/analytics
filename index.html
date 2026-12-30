@@ -323,13 +323,17 @@
   }
   .bm-pin {
     position: absolute; top: 18px; transform: translateX(-50%);
-    background: var(--surface-2); border: 1px solid var(--border-2);
+    background: #141519; border: 1px solid #2f3138;
     border-radius: 6px; padding: 3px 8px; text-align: center;
-    min-width: 52px; z-index: 1;
+    min-width: 54px; z-index: 1;
   }
-  .bm-pin .pl { font-size: 10px; color: var(--muted); font-weight: 500; line-height: 1.2; }
+  .bm-pin .pl { font-size: 10px; color: #a1a1aa; font-weight: 500; line-height: 1.2; }
   .bm-pin .pv { font-size: 11px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
   .bm-pin.p90 { transform: translateX(-72%); }
+  .bm-none {
+    position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+    font-size: 10.5px; font-weight: 500; color: var(--muted); white-space: nowrap;
+  }
 
   @media (max-width: 1220px) {
     .bm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1006,18 +1010,44 @@
     return Object.keys(series).length ? series : null;
   }
 
+  async function fetchWithRetry(url, opts, retries = 2) {
+    for (let i = 0; i <= retries; i++) {
+      const r = await fetch(url, opts);
+      if (r.status === 429 && i < retries) {
+        const wait = Math.min(6, Number(r.headers.get('Retry-After')) || (i + 1) * 1.5);
+        await new Promise((res) => setTimeout(res, wait * 1000));
+        continue;
+      }
+      return r;
+    }
+    return fetch(url, opts);
+  }
+
+  async function runBatched(items, concurrency, delayMs, fn) {
+    const out = new Array(items.length);
+    for (let i = 0; i < items.length; i += concurrency) {
+      const slice = items.slice(i, i + concurrency);
+      const res = await Promise.allSettled(slice.map((it, j) => fn(it, i + j)));
+      res.forEach((r, j) => { out[i + j] = r; });
+      if (delayMs > 0 && i + concurrency < items.length) {
+        await new Promise((res) => setTimeout(res, delayMs));
+      }
+    }
+    return out;
+  }
+
   async function fetchBenchmarkOne(metric, isRatio, bmType) {
     const url = `${apiBase()}/analytics-benchmark/v1/universes/${encodeURIComponent(cfg.universeId)}/benchmarks`;
     const end = utcDay(0) + 'T00:00:00Z';
     const start = utcDay(Math.max(days, 14)) + 'T00:00:00Z';
-    // Try native platform defaults first (no forced percentiles), then retry with [10,50,90]
     const payloads = [
       { metric, startTime: start, endTime: end, benchmarkType: bmType },
       { metric, startTime: start, endTime: end, benchmarkType: bmType, percentiles: [10, 50, 90] },
     ];
     for (const body of payloads) {
       try {
-        const r = await fetch(url, { method: 'POST', headers: apiHeaders(true), body: JSON.stringify(body) });
+        const r = await fetchWithRetry(url, { method: 'POST', headers: apiHeaders(true), body: JSON.stringify(body) });
+        if (r.status === 401 || r.status === 403) return null;
         if (!r.ok) continue;
         const parsed = parseBenchmarkSeries(await r.json(), isRatio);
         if (parsed) return parsed;
@@ -1030,21 +1060,23 @@
     benchmarks = {}; bmMeta = null; bmNote = '';
     if (cfg.bmType === 'NONE' || !cfg.universeId) { updateBmChip(); return; }
     const specs = [
+      ['AveragePlayTimeMinutesPerDAU', false],
       ['ForwardD1Retention', true],
       ['ForwardD7Retention', true],
-      ['ForwardD30Retention', true],
-      ['AveragePlayTimeMinutesPerDAU', false],
-      ['DauMauStickiness', true],
-      ['PayerConversionRate', true],
       ['AverageRevenuePerPayingUser', false],
+      ['ForwardD30Retention', true],
+      ['PayerConversionRate', true],
+      ['DailyPayerConversionRate', true],
       ['ARPDAU', false],
+      ['AverageRevenuePerUser', false],
+      ['DauMauStickiness', true],
       ['DailyActiveUsers', false],
       ['TotalPlayTimeHours', false],
       ['MonthlyActiveUsers', false],
       ['PlayThroughRate', true],
       ['QualifiedPlayThroughRate', true],
     ];
-    const results = await Promise.allSettled(specs.map(([m, ratio]) => fetchBenchmarkOne(m, ratio, cfg.bmType)));
+    const results = await runBatched(specs, 4, 100, ([m, ratio]) => fetchBenchmarkOne(m, ratio, cfg.bmType));
     let hits = 0;
     results.forEach((r, i) => {
       if (r.status === 'fulfilled' && r.value) {
@@ -1052,6 +1084,9 @@
         hits++;
       }
     });
+    // Alias alternative official metric names onto canonical card keys
+    if (!benchmarks.PayerConversionRate && benchmarks.DailyPayerConversionRate) benchmarks.PayerConversionRate = benchmarks.DailyPayerConversionRate;
+    if (!benchmarks.ARPDAU && benchmarks.AverageRevenuePerUser) benchmarks.ARPDAU = benchmarks.AverageRevenuePerUser;
     if (hits === 0) bmNote = 'no data returned';
     updateBmChip();
   }
@@ -1172,12 +1207,14 @@
       const p90Text = p90 !== undefined ? c.fmt(p90) : '—';
       const deltaCls = c.delta > 0 ? 'up' : 'dn';
       const deltaArrow = c.delta > 0 ? '↑' : '↓';
-      const deltaText = c.delta !== null && c.delta !== undefined && !isNaN(c.delta)
+      const deltaText = hasVal && c.delta !== null && c.delta !== undefined && !isNaN(c.delta)
         ? `<span class="bm-delta ${deltaCls}">${deltaArrow} ${Math.abs(c.delta).toFixed(1)}%</span>`
         : '';
-      const ordLeft = Math.max(6, Math.min(94, pos));
+      const ordLeft = Math.max(8, Math.min(92, pos));
       const fillBg = gaugeColor(pct);
-      const ordLabel = bm && hasVal ? ordinal(pct) : (bm ? '—' : 'No benchmark');
+      const topLabel = bm
+        ? (hasVal ? `<span class="bm-ord" style="left:${ordLeft.toFixed(1)}%">${esc(ordinal(pct))}</span>` : '')
+        : `<span class="bm-none">No benchmark</span>`;
 
       return `
         <div class="bm-card">
@@ -1190,12 +1227,12 @@
             ${deltaText}
           </div>
           <div class="bm-gauge">
-            <span class="bm-ord" style="left:${ordLeft.toFixed(1)}%">${esc(ordLabel)}</span>
+            ${topLabel}
             <div class="bm-track">
-              <div class="bm-fill" style="width:${Math.max(pos, 0).toFixed(1)}%;background:${fillBg}"></div>
+              ${bm && hasVal ? `<div class="bm-fill" style="width:${Math.max(pos, 0).toFixed(1)}%;background:${fillBg}"></div>` : ''}
               <div class="bm-tick" style="left:50%"></div>
               <div class="bm-tick" style="left:85%"></div>
-              ${bm ? `<div class="bm-thumb" style="left:${pos.toFixed(1)}%"></div>` : ''}
+              ${bm && hasVal ? `<div class="bm-thumb" style="left:${pos.toFixed(1)}%"></div>` : ''}
             </div>
             <div class="bm-pin" style="left:50%">
               <div class="pl">50th</div>
@@ -1212,29 +1249,33 @@
   }
 
   // ---------- Roblox Analytics Query API Fallback ----------
+  let qaDiag = '';
   async function queryRobloxMetric(metric, breakdown = null) {
     const url = `${apiBase()}/analytics-query-api/v1/universes/${encodeURIComponent(cfg.universeId)}/metrics`;
     const body = {
       metric,
       granularity: 'OneDay',
-      startTime: utcDay(days) + 'T00:00:00Z',
+      startTime: utcDay(Math.max(days, 7)) + 'T00:00:00Z',
       endTime: utcDay(0) + 'T00:00:00Z',
       ...(breakdown ? { breakdown } : {}),
     };
-    const r = await fetch(url, { method: 'POST', headers: apiHeaders(true), body: JSON.stringify(body) });
-    if (!r.ok) return null;
+    const r = await fetchWithRetry(url, { method: 'POST', headers: apiHeaders(true), body: JSON.stringify(body) });
+    if (!r.ok) {
+      if (!qaDiag && (r.status === 401 || r.status === 403 || r.status === 429)) qaDiag = `Query API HTTP ${r.status}`;
+      return null;
+    }
     let op = await r.json();
     if (op.done === false && op.path) {
       const opId = String(op.path).split('/').pop();
       for (let i = 0; i < 8; i++) {
-        await new Promise((res) => setTimeout(res, 1500));
-        const pr = await fetch(`${apiBase()}/analytics-query-api/v1/universes/${encodeURIComponent(cfg.universeId)}/operations/metrics/${encodeURIComponent(opId)}`, { headers: apiHeaders(false) });
+        await new Promise((res) => setTimeout(res, 1200));
+        const pr = await fetchWithRetry(`${apiBase()}/analytics-query-api/v1/universes/${encodeURIComponent(cfg.universeId)}/operations/metrics/${encodeURIComponent(opId)}`, { headers: apiHeaders(false) });
         if (!pr.ok) return null;
         op = await pr.json();
         if (op.done) break;
       }
     }
-    return op?.done ? (op.response?.values || null) : null;
+    return op?.done ? (op.response?.values || op.result?.values || null) : null;
   }
 
   function seriesToDayMap(values) {
@@ -1283,33 +1324,35 @@
   }
 
   async function loadFromRobloxApi() {
+    qaDiag = '';
+    const jobs = [
+      ['DailyActiveUsers', null],
+      ['DailyActiveUsers', ['IsNewUser']],
+      ['MonthlyActiveUsers', null],
+      ['DauMauStickiness', null],
+      ['AveragePlayTimeMinutesPerDAU', null],
+      ['AverageSessionLengthMinutes', null],
+      ['TotalPlayTimeHours', null],
+      ['ForwardD1Retention', null],
+      ['ForwardD7Retention', null],
+      ['ForwardD30Retention', null],
+      ['DailyRevenue', null],
+      ['PayingUsers', null],
+      ['PayerConversionRate', null],
+      ['AverageRevenuePerPayingUser', null],
+      ['AverageRevenuePerUser', null],
+      ['DailyActiveUsers', ['Country']],
+      ['DailyActiveUsers', ['Platform']],
+      ['DailyActiveUsers', ['Gender']],
+      ['DailyActiveUsers', ['AgeGroupV2']],
+      ['DailyActiveUsers', ['Locale']],
+      ['DailyActiveUsers', ['AcquisitionSource']],
+    ];
     const [
       dauRes, dauSplitRes, mauRes, stickRes, avgPtRes, avgSesRes, totPtRes,
       d1Res, d7Res, d30Res, revRes, puRes, pcRes, arppuRes, arpdauRes,
       ctryRes, platRes, genderRes, ageRes, langRes, acqRes,
-    ] = await Promise.allSettled([
-      queryRobloxMetric('DailyActiveUsers'),
-      queryRobloxMetric('DailyActiveUsers', ['IsNewUser']),
-      queryRobloxMetric('MonthlyActiveUsers'),
-      queryRobloxMetric('DauMauStickiness'),
-      queryRobloxMetric('AveragePlayTimeMinutesPerDAU'),
-      queryRobloxMetric('AverageSessionLengthMinutes'),
-      queryRobloxMetric('TotalPlayTimeHours'),
-      queryRobloxMetric('ForwardD1Retention'),
-      queryRobloxMetric('ForwardD7Retention'),
-      queryRobloxMetric('ForwardD30Retention'),
-      queryRobloxMetric('DailyRevenue'),
-      queryRobloxMetric('PayingUsers'),
-      queryRobloxMetric('PayerConversionRate'),
-      queryRobloxMetric('AverageRevenuePerPayingUser'),
-      queryRobloxMetric('ARPDAU'),
-      queryRobloxMetric('DailyActiveUsers', ['Country']),
-      queryRobloxMetric('DailyActiveUsers', ['Platform']),
-      queryRobloxMetric('DailyActiveUsers', ['Gender']),
-      queryRobloxMetric('DailyActiveUsers', ['AgeGroup']),
-      queryRobloxMetric('DailyActiveUsers', ['Language']),
-      queryRobloxMetric('DailyActiveUsers', ['AcquisitionSource']),
-    ]);
+    ] = await runBatched(jobs, 3, 180, ([m, bd]) => queryRobloxMetric(m, bd));
 
     const val = (r) => (r.status === 'fulfilled' ? r.value : null);
     const dauMap = seriesToDayMap(val(dauRes));
@@ -1690,37 +1733,37 @@
       },
       {
         name: 'Day 7 retention', metric: 'ForwardD7Retention',
-        val: d7, delta: 0,
+        val: d7, delta: null,
         fmt: (v) => `${Number(v).toFixed(2)}%`,
         info: 'Percentage of new users who returned on Day 7 (the 8th day) after their first session.',
       },
       {
         name: 'Payer conversion rate', metric: 'PayerConversionRate',
-        val: payerConv, delta: 0,
+        val: payerConv, delta: null,
         fmt: (v) => `${Number(v).toFixed(2)}%`,
         info: 'Percentage of daily active users who made a Robux purchase.',
       },
       {
         name: 'Average revenue per paying user', metric: 'AverageRevenuePerPayingUser',
-        val: arppu, delta: 0,
+        val: arppu, delta: null,
         fmt: (v) => `${rbxIcon}${Number(v) >= 10 ? Number(v).toFixed(1).replace(/\.0$/, '') : Number(v).toFixed(0)}`,
         info: 'Average daily Robux generated per paying user (ARPPU).',
       },
       {
         name: 'Play through rate', metric: 'PlayThroughRate', altMetric: 'QualifiedPlayThroughRate',
-        val: null, delta: 0,
+        val: null, delta: null,
         fmt: (v) => `${Number(v).toFixed(2)}%`,
         info: 'Percentage of users who played after seeing an impression (requires Creator Hub / PTR metric).',
       },
       {
         name: 'Day 30 retention', metric: 'ForwardD30Retention',
-        val: d30, delta: 0,
+        val: d30, delta: null,
         fmt: (v) => `${Number(v).toFixed(2)}%`,
         info: 'Percentage of new users who returned on Day 30 after their first session.',
       },
       {
         name: 'ARPDAU', metric: 'ARPDAU',
-        val: arpdau, delta: 0,
+        val: arpdau, delta: null,
         fmt: (v) => `${rbxIcon}${Number(v).toFixed(2)}`,
         info: 'Average Robux revenue per daily active user.',
       },
@@ -2090,6 +2133,9 @@
         lastData = fallback;
         updateBmChip();
         render(lastData);
+        if (!fallback.apiMetrics?.hasAny && qaDiag) {
+          showErr(`Benchmarks loaded, but experience metrics returned no data (${qaDiag}). Ensure the API key has universe.analytics:read and the experience meets Roblox's minimum analytics threshold.`);
+        }
         setStatus('rbx', 'Roblox API');
         return;
       }
