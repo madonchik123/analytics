@@ -263,6 +263,78 @@
 
   .backdrop { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); z-index: 25; }
 
+  /* Roblox-style Benchmarks cards & gauge sliders */
+  .ov-layout { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 16px; align-items: start; }
+  .ov-main { min-width: 0; }
+  .ov-rail {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .rail-item .rl { font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+  .rail-item .rv { font-size: 19px; font-weight: 600; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .rail-spark { height: 48px; margin-top: 8px; }
+  .rail-more {
+    align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border-2);
+    color: var(--text); border-radius: 6px; padding: 5px 12px; font-size: 11.5px; font-weight: 500;
+    cursor: pointer; transition: background 0.12s;
+  }
+  .rail-more:hover { background: var(--surface-3); }
+
+  .bm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 18px 0 12px; flex-wrap: wrap; }
+  .bm-title { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); }
+  .bm-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .bm-sub a { color: var(--text-2); text-decoration: underline; cursor: pointer; }
+  .bm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .bm-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 15px 16px 16px;
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  .bm-c-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .bm-c-name { font-size: 12px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .bm-info {
+    width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--muted);
+    color: var(--muted); font-size: 9.5px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: help;
+  }
+  .bm-c-valrow { display: flex; align-items: center; gap: 8px; margin: 6px 0 18px; flex-wrap: wrap; }
+  .bm-c-val { font-size: 19px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .bm-delta {
+    font-size: 10.5px; font-weight: 500; color: var(--text-2);
+    background: var(--surface-2); border: 1px solid var(--border-2);
+    border-radius: 5px; padding: 1px 6px; font-variant-numeric: tabular-nums;
+  }
+  .bm-delta.up { color: var(--green); border-color: rgba(34, 197, 94, 0.3); }
+  .bm-delta.dn { color: var(--text-2); }
+
+  .bm-gauge { position: relative; padding-top: 18px; padding-bottom: 44px; margin-top: auto; }
+  .bm-track { position: relative; height: 8px; border-radius: 99px; background: #2c2d33; }
+  .bm-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  .bm-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: #0b0b0d; transform: translateX(-50%); z-index: 2; }
+  .bm-thumb {
+    position: absolute; top: 50%; width: 15px; height: 15px; border-radius: 50%;
+    background: #c4c6ce; border: 2px solid #0b0b0d;
+    transform: translate(-50%, -50%); z-index: 3;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 2px 6px rgba(0,0,0,0.65);
+  }
+  .bm-ord {
+    position: absolute; top: -1px; transform: translateX(-50%);
+    font-size: 11px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .bm-pin {
+    position: absolute; top: 18px; transform: translateX(-50%);
+    background: var(--surface-2); border: 1px solid var(--border-2);
+    border-radius: 6px; padding: 3px 8px; text-align: center;
+    min-width: 52px; z-index: 1;
+  }
+  .bm-pin .pl { font-size: 10px; color: var(--muted); font-weight: 500; line-height: 1.2; }
+  .bm-pin .pv { font-size: 11px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; }
+  .bm-pin.p90 { transform: translateX(-72%); }
+
+  @media (max-width: 1220px) {
+    .bm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ov-layout { grid-template-columns: 1fr; }
+  }
   @media (max-width: 1040px) {
     .snap-strip { grid-template-columns: repeat(3, 1fr); }
     .dev-grid { grid-template-columns: repeat(3, 1fr); }
@@ -272,6 +344,7 @@
     .f-row { grid-template-columns: 130px 1fr 90px; gap: 8px; }
   }
   @media (max-width: 760px) {
+    .bm-grid { grid-template-columns: 1fr; }
     .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform 0.18s; }
     .sidebar.open { transform: translateX(0); }
     .backdrop.open { display: block; }
@@ -299,6 +372,10 @@
       </button>
 
       <div class="nav-group">Analytics</div>
+      <button class="nav-btn" data-page="benchmarks">
+        <svg viewBox="0 0 24 24"><path d="M4 19h16M4 14l4-4 4 3 6-7"/><circle cx="18" cy="6" r="1.5"/></svg>
+        Benchmarks
+      </button>
       <button class="nav-btn" data-page="retention">
         <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         Retention
@@ -389,29 +466,80 @@
     <div class="content">
       <div class="notice" id="errBanner"></div>
 
-      <!-- OVERVIEW (mirrors Roblox Overview: 5 clickable snapshot KPI tabs) -->
+      <!-- OVERVIEW (mirrors Roblox Overview + Benchmarks + Right Performance Rail) -->
       <section class="page active" id="page-overview">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div class="card-title">Snapshot of 7-day moving averages</div>
-              <div class="card-desc" id="ovSnapDesc">Live CCU: 0</div>
+        <div class="ov-layout">
+          <div class="ov-main">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Snapshot of 7-day moving averages</div>
+                  <div class="card-desc" id="ovSnapDesc">Live CCU: 0</div>
+                </div>
+                <div class="card-meta" id="ovSnapMeta"></div>
+              </div>
+              <div class="snap-strip" id="ovSnapTabs"></div>
+              <div class="chart-box lg"><canvas id="ovSnapChart"></canvas></div>
             </div>
-            <div class="card-meta" id="ovSnapMeta"></div>
+
+            <div class="bm-head">
+              <div>
+                <div class="bm-title" id="ovBmTitle">Benchmarks based on genre</div>
+                <div class="bm-sub">For home recommendation signals, visit <a id="ovGoAcq">Acquisition</a>.</div>
+              </div>
+              <div class="card-meta" id="ovBmPeriod">Daily</div>
+            </div>
+            <div class="bm-grid" id="ovBmGrid"></div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-head"><div class="card-title">Onboarding Funnel</div></div>
+                <div id="ovOnb" class="f-list"></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><div class="card-title">Live Activity</div></div>
+                <div id="ovLive" class="feed"></div>
+              </div>
+            </div>
           </div>
-          <div class="snap-strip" id="ovSnapTabs"></div>
-          <div class="chart-box lg"><canvas id="ovSnapChart"></canvas></div>
+
+          <aside class="ov-rail" id="ovRail">
+            <div class="rail-item">
+              <div class="rl">Concurrent users</div>
+              <div class="rv" id="railCcu">0</div>
+              <div class="rail-spark"><canvas id="railCcuChart"></canvas></div>
+            </div>
+            <div class="rail-item">
+              <div class="rl">Average session time</div>
+              <div class="rv" id="railSes">—</div>
+            </div>
+            <div class="rail-item">
+              <div class="rl">Average ping</div>
+              <div class="rv" id="railPing">—</div>
+            </div>
+            <div class="rail-item">
+              <div class="rl">Server frame rate</div>
+              <div class="rv" id="railFps">—</div>
+            </div>
+            <div class="rail-item">
+              <div class="rl">Server memory usage</div>
+              <div class="rv" id="railMem">—</div>
+            </div>
+            <button class="rail-more" id="railSeeMore">See more</button>
+          </aside>
         </div>
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head"><div class="card-title">Onboarding Funnel</div></div>
-            <div id="ovOnb" class="f-list"></div>
+      </section>
+
+      <!-- BENCHMARKS (dedicated Roblox-style percentile card view) -->
+      <section class="page" id="page-benchmarks">
+        <div class="bm-head" style="margin-top:0">
+          <div>
+            <div class="bm-title" id="bmPageTitle">Benchmarks based on genre</div>
+            <div class="bm-sub" id="bmPageSub">Compare your experience against 50th and 90th percentile benchmarks.</div>
           </div>
-          <div class="card">
-            <div class="card-head"><div class="card-title">Live Activity</div></div>
-            <div id="ovLive" class="feed"></div>
-          </div>
+          <div class="card-meta" id="bmPagePeriod">Daily</div>
         </div>
+        <div class="bm-grid" id="bmPageGrid"></div>
       </section>
 
       <!-- RETENTION (exact Roblox Retention layout) -->
@@ -771,7 +899,7 @@
   const BUCKETS = ['<1m', '1-5m', '5-15m', '15-30m', '30-60m', '60m+'];
   const AGE_BUCKETS = ['<30d', '1-6m', '6-12m', '1-3y', '3y+'];
   const TITLES = {
-    overview: 'Overview', retention: 'Retention', engagement: 'Engagement',
+    overview: 'Overview', benchmarks: 'Benchmarks', retention: 'Retention', engagement: 'Engagement',
     acquisition: 'Acquisition', demographics: 'Demographics', economy: 'Economy',
     funnels: 'Funnels', explore: 'Explore', monetization: 'Monetization',
     performance: 'Performance & Stability', errors: 'Error Report', custom: 'Custom Data',
@@ -913,6 +1041,8 @@
       ['DailyActiveUsers', false],
       ['TotalPlayTimeHours', false],
       ['MonthlyActiveUsers', false],
+      ['PlayThroughRate', true],
+      ['QualifiedPlayThroughRate', true],
     ];
     const results = await Promise.allSettled(specs.map(([m, ratio]) => fetchBenchmarkOne(m, ratio, cfg.bmType)));
     let hits = 0;
@@ -978,6 +1108,107 @@
       pill = `<span class="bm-pill ${cls}">${tag}</span>`;
     }
     return `<div class="kpi-bm">${pill}<span>${parts.join(' · ')}</span></div>`;
+  }
+
+  function ordinal(n) {
+    const v = Math.max(0, Math.min(99, Math.round(Number(n) || 0)));
+    const s = ['th', 'st', 'nd', 'rd'];
+    const m = v % 100;
+    return v + (s[(m - 20) % 10] || s[m] || s[0]);
+  }
+
+  function estimatePercentile(val, bm) {
+    if (val === null || val === undefined || isNaN(val) || val <= 0) return 0;
+    const p10 = bm?.p10?.avg, p50 = bm?.p50?.avg, p90 = bm?.p90?.avg;
+    if (p50 === undefined && p90 === undefined) return 0;
+    if (p50 !== undefined && val < p50) {
+      if (p10 !== undefined && p10 > 0 && p10 < p50) {
+        if (val <= p10) return Math.max(0, (val / p10) * 10);
+        return 10 + ((val - p10) / (p50 - p10)) * 40;
+      }
+      return p50 > 0 ? Math.max(0, (val / p50) * 50) : 0;
+    }
+    if (p90 !== undefined && val >= p90) {
+      const top = p90 > 0 ? p90 * 1.35 : 1;
+      return Math.min(99, 90 + ((val - p90) / Math.max(0.0001, top - p90)) * 9);
+    }
+    if (p50 !== undefined && p90 !== undefined && p90 > p50) {
+      return 50 + ((val - p50) / (p90 - p50)) * 40;
+    }
+    return 50;
+  }
+
+  // Piece-wise track positions: 0th=0%, 50th=50%, 90th=85%, 100th=100%
+  function pctToTrackPos(pct) {
+    const p = Math.max(0, Math.min(100, pct));
+    if (p <= 50) return p;
+    if (p <= 90) return 50 + ((p - 50) / 40) * 35;
+    return 85 + ((p - 90) / 10) * 15;
+  }
+
+  function gaugeColor(pct) {
+    if (pct >= 75) return 'linear-gradient(90deg, #4cb944 0%, #22c55e 100%)';
+    if (pct >= 45) return 'linear-gradient(90deg, #d4a62a 0%, #7fbf3f 100%)';
+    if (pct >= 20) return 'linear-gradient(90deg, #e07b28 0%, #d4a62a 100%)';
+    return 'linear-gradient(90deg, #e05230 0%, #e07b28 100%)';
+  }
+
+  function renderBenchmarkCards(gridId, titleId, periodId, cards) {
+    const lbl = cfg.bmType === 'NONE' ? 'disabled'
+      : cfg.bmType === 'BENCHMARK_TYPE_TOP_EXPERIENCES' ? 'top experiences'
+      : cfg.bmType === 'BENCHMARK_TYPE_SIMILARITY' ? 'similar experiences'
+      : `${(bmMeta?.genre || (dataSource === 'demo' ? 'simulation' : 'general')).toLowerCase()} genre`;
+    if ($(titleId)) $(titleId).textContent = `Benchmarks based on ${lbl}`;
+    if ($(periodId)) $(periodId).textContent = days === 1 ? 'Daily' : `${days}D`;
+
+    const html = cards.map((c) => {
+      const bm = benchmarks[c.metric] || (c.altMetric ? benchmarks[c.altMetric] : null);
+      const hasVal = c.val !== null && c.val !== undefined && !isNaN(c.val);
+      const pct = bm && hasVal ? estimatePercentile(c.val, bm) : 0;
+      const pos = pctToTrackPos(pct);
+      const p50 = bm?.p50?.avg, p90 = bm?.p90?.avg;
+      const valText = hasVal ? c.fmt(c.val) : '—';
+      const p50Text = p50 !== undefined ? c.fmt(p50) : '—';
+      const p90Text = p90 !== undefined ? c.fmt(p90) : '—';
+      const deltaCls = c.delta > 0 ? 'up' : 'dn';
+      const deltaArrow = c.delta > 0 ? '↑' : '↓';
+      const deltaText = c.delta !== null && c.delta !== undefined && !isNaN(c.delta)
+        ? `<span class="bm-delta ${deltaCls}">${deltaArrow} ${Math.abs(c.delta).toFixed(1)}%</span>`
+        : '';
+      const ordLeft = Math.max(6, Math.min(94, pos));
+      const fillBg = gaugeColor(pct);
+      const ordLabel = bm && hasVal ? ordinal(pct) : (bm ? '—' : 'No benchmark');
+
+      return `
+        <div class="bm-card">
+          <div class="bm-c-top">
+            <div class="bm-c-name">${esc(c.name)}</div>
+            <span class="bm-info" title="${esc(c.info)}">i</span>
+          </div>
+          <div class="bm-c-valrow">
+            <span class="bm-c-val">${valText}</span>
+            ${deltaText}
+          </div>
+          <div class="bm-gauge">
+            <span class="bm-ord" style="left:${ordLeft.toFixed(1)}%">${esc(ordLabel)}</span>
+            <div class="bm-track">
+              <div class="bm-fill" style="width:${Math.max(pos, 0).toFixed(1)}%;background:${fillBg}"></div>
+              <div class="bm-tick" style="left:50%"></div>
+              <div class="bm-tick" style="left:85%"></div>
+              ${bm ? `<div class="bm-thumb" style="left:${pos.toFixed(1)}%"></div>` : ''}
+            </div>
+            <div class="bm-pin" style="left:50%">
+              <div class="pl">50th</div>
+              <div class="pv">${p50Text}</div>
+            </div>
+            <div class="bm-pin p90" style="left:85%">
+              <div class="pl">90th</div>
+              <div class="pv">${p90Text}</div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+    $(gridId).innerHTML = html;
   }
 
   // ---------- Roblox Analytics Query API Fallback ----------
@@ -1433,6 +1664,99 @@
       ? d.live.slice(0, 20).map((it) => `<div class="feed-row"><span class="feed-t">${esc(fAgo(it.t))}</span><span class="feed-k">${esc(it.k || 'evt')}</span><span class="feed-m">${esc(it.m)}</span></div>`).join('')
       : `<div class="empty">${api ? 'No live DataStore feed (showing Roblox API)' : 'No events'}</div>`;
 
+    // ---------- ROBLOX-STYLE BENCHMARK CARDS (Overview + Benchmarks page) ----------
+    const seriesDelta = (arr) => {
+      const clean = arr.filter((v) => v !== null && v !== undefined && !isNaN(v));
+      if (clean.length < 2) return 0;
+      const half = Math.max(1, Math.floor(clean.length / 2));
+      const prev = clean.slice(0, half).reduce((a, b) => a + b, 0) / half;
+      const curr = clean.slice(-half).reduce((a, b) => a + b, 0) / half;
+      if (prev <= 0) return curr > 0 ? 100 : 0;
+      return ((curr - prev) / prev) * 100;
+    };
+    const rbxIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" style="vertical-align:-2px;margin-right:3px;opacity:.9"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/></svg>';
+    const bmCards = [
+      {
+        name: 'Average playtime', metric: 'AveragePlayTimeMinutesPerDAU',
+        val: avgPlayMin, delta: seriesDelta(sortedDays.map(dayAvgPt)),
+        fmt: (v) => `${Number(v).toFixed(1)} min`,
+        info: 'Average daily playtime per daily active user.',
+      },
+      {
+        name: 'Day 1 retention', metric: 'ForwardD1Retention',
+        val: d1, delta: seriesDelta(sortedDays.map(dayD1)),
+        fmt: (v) => `${Number(v).toFixed(2)}%`,
+        info: 'Percentage of new users who returned on Day 1 (the second day) after their first session.',
+      },
+      {
+        name: 'Day 7 retention', metric: 'ForwardD7Retention',
+        val: d7, delta: 0,
+        fmt: (v) => `${Number(v).toFixed(2)}%`,
+        info: 'Percentage of new users who returned on Day 7 (the 8th day) after their first session.',
+      },
+      {
+        name: 'Payer conversion rate', metric: 'PayerConversionRate',
+        val: payerConv, delta: 0,
+        fmt: (v) => `${Number(v).toFixed(2)}%`,
+        info: 'Percentage of daily active users who made a Robux purchase.',
+      },
+      {
+        name: 'Average revenue per paying user', metric: 'AverageRevenuePerPayingUser',
+        val: arppu, delta: 0,
+        fmt: (v) => `${rbxIcon}${Number(v) >= 10 ? Number(v).toFixed(1).replace(/\.0$/, '') : Number(v).toFixed(0)}`,
+        info: 'Average daily Robux generated per paying user (ARPPU).',
+      },
+      {
+        name: 'Play through rate', metric: 'PlayThroughRate', altMetric: 'QualifiedPlayThroughRate',
+        val: null, delta: 0,
+        fmt: (v) => `${Number(v).toFixed(2)}%`,
+        info: 'Percentage of users who played after seeing an impression (requires Creator Hub / PTR metric).',
+      },
+      {
+        name: 'Day 30 retention', metric: 'ForwardD30Retention',
+        val: d30, delta: 0,
+        fmt: (v) => `${Number(v).toFixed(2)}%`,
+        info: 'Percentage of new users who returned on Day 30 after their first session.',
+      },
+      {
+        name: 'ARPDAU', metric: 'ARPDAU',
+        val: arpdau, delta: 0,
+        fmt: (v) => `${rbxIcon}${Number(v).toFixed(2)}`,
+        info: 'Average Robux revenue per daily active user.',
+      },
+    ];
+    renderBenchmarkCards('ovBmGrid', 'ovBmTitle', 'ovBmPeriod', bmCards);
+    renderBenchmarkCards('bmPageGrid', 'bmPageTitle', 'bmPagePeriod', bmCards);
+    const bmSubEl = $('bmPageSub');
+    if (bmSubEl) {
+      bmSubEl.textContent = Object.keys(benchmarks).length
+        ? 'Showing live Roblox benchmark percentiles (50th and 90th).'
+        : (cfg.bmType === 'NONE' ? 'Benchmarks are currently turned off in the top bar.' : 'No benchmark data returned for this comparison group yet.');
+    }
+
+    // ---------- OVERVIEW RIGHT RAIL ----------
+    const railAvgFps = d.perf.fpsN > 0 ? d.perf.fpsS / d.perf.fpsN : 0;
+    const railAvgMem = d.perf.memN > 0 ? d.perf.memS / d.perf.memN : 0;
+    const railAvgPing = d.perf.pingN > 0 ? d.perf.pingS / d.perf.pingN : 0;
+    $('railCcu').textContent = fInt(liveCcu);
+    $('railSes').textContent = avgSesMin !== null && avgSesMin !== undefined ? `${avgSesMin.toFixed(1)} min` : '—';
+    $('railPing').textContent = railAvgPing > 0 ? `${Math.round(railAvgPing)} ms` : '—';
+    $('railFps').textContent = railAvgFps > 0 ? Math.round(railAvgFps) : '—';
+    $('railMem').textContent = railAvgMem > 0 ? Math.round(railAvgMem) : '—';
+    killChart('railCcuChart');
+    charts.railCcuChart = new Chart($('railCcuChart'), {
+      type: 'line',
+      data: {
+        labels: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')),
+        datasets: [{ data: Array.from({ length: 24 }, (_, h) => d.pccu[h] || 0), borderColor: '#3b82f6', borderWidth: 1.5, pointRadius: 0, tension: 0.25, fill: false }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false, beginAtZero: true } },
+      },
+    });
+
     // ---------- RETENTION ----------
     $('retKpis').innerHTML = kpiHtml([
       { l: 'Day 1 retention', v: d1 !== null && d1 !== undefined ? d1.toFixed(1) + '%' : '—', s: 'Returned on day 2', bm: bmBadge(d1, 'ForwardD1Retention', '%', 1) },
@@ -1802,9 +2126,10 @@
       ForwardD30Retention: mkBm(1.2, 3.0, 7.4),
       AveragePlayTimeMinutesPerDAU: mkBm(8, 16, 28),
       DauMauStickiness: mkBm(10, 18, 30),
-      PayerConversionRate: mkBm(0.6, 1.8, 4.2),
-      ARPDAU: mkBm(0.4, 1.5, 4.8),
-      AverageRevenuePerPayingUser: mkBm(45, 95, 210),
+      PayerConversionRate: mkBm(0.4, 0.73, 2.86),
+      ARPDAU: mkBm(0.3, 1.2, 4.2),
+      AverageRevenuePerPayingUser: mkBm(40, 90, 340.6),
+      PlayThroughRate: mkBm(0.8, 2.06, 4.87),
       DailyActiveUsers: mkBm(60, 180, 420),
       TotalPlayTimeHours: mkBm(20, 90, 260),
       MonthlyActiveUsers: mkBm(900, 2400, 6200),
@@ -1915,6 +2240,14 @@
 
   $('errSearch').oninput = () => { if (lastData) renderErrors(lastData); };
   $('statusBtn').onclick = () => { if (dataSource === 'demo') loadDemo(); else loadLive(); };
+  $('ovGoAcq').onclick = () => {
+    const btn = document.querySelector('#mainNav button[data-page="acquisition"]');
+    if (btn) btn.click();
+  };
+  $('railSeeMore').onclick = () => {
+    const btn = document.querySelector('#mainNav button[data-page="performance"]');
+    if (btn) btn.click();
+  };
 
   const openModal = () => {
     $('inUni').value = cfg.universeId; $('inStore').value = cfg.store;
