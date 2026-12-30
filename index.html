@@ -86,7 +86,14 @@
   .page-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; white-space: nowrap; }
   .bm-chip { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .top-right { display: flex; align-items: center; gap: 14px; }
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .bm-sel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font-size: 11.5px; font-weight: 500;
+    color: var(--text-2); outline: none; cursor: pointer;
+    transition: border-color 0.12s, color 0.12s;
+  }
+  .bm-sel:hover, .bm-sel:focus { border-color: var(--border-2); color: var(--text); }
   .status {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 11.5px; color: var(--muted);
@@ -284,7 +291,7 @@
     .menu-btn { display: inline-flex; }
     .topbar { padding: 0 16px; }
     .content { padding: 16px; }
-    .bm-chip { display: none; }
+    .bm-chip, .bm-sel { display: none; }
   }
 </style>
 </head>
@@ -372,6 +379,11 @@
       </div>
       <div class="top-right">
         <button class="status" id="statusBtn" title="Click to reload"><span class="dot" id="statusDot"></span><span id="statusText">—</span></button>
+        <select class="bm-sel" id="bmSel" aria-label="Benchmark comparison">
+          <option value="BENCHMARK_TYPE_GENRE">Genre</option>
+          <option value="BENCHMARK_TYPE_SIMILARITY">Similar</option>
+          <option value="BENCHMARK_TYPE_TOP_EXPERIENCES">Top Experiences</option>
+        </select>
         <div class="range-sel" id="rangeSeg">
           <button data-days="1">1D</button>
           <button data-days="7" class="active">7D</button>
@@ -660,15 +672,7 @@
     <div class="field">
       <label for="inProxy">Relay URL</label>
       <input class="input" id="inProxy" placeholder="https://your-relay.workers.dev" />
-      <span class="hint">Required on GitHub Pages because apis.roblox.com omits CORS headers.</span>
-    </div>
-    <div class="field">
-      <label for="inBmType">Benchmarks</label>
-      <select class="select" id="inBmType">
-        <option value="BENCHMARK_TYPE_GENRE">Genre</option>
-        <option value="BENCHMARK_TYPE_SIMILARITY">Similar Experiences</option>
-        <option value="BENCHMARK_TYPE_TOP_EXPERIENCES">Top Experiences</option>
-      </select>
+      <span class="hint">Stateless CORS proxy for apis.roblox.com (use serve-local.mjs locally, or deploy cors-proxy/ for GitHub Pages).</span>
     </div>
     <div class="modal-actions">
       <div class="link-row">
@@ -693,7 +697,9 @@
   };
 
   const defaultProxy = () =>
-    (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? location.origin : '';
+    ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port === '8787')
+      ? location.origin
+      : '';
 
   const loadCfg = () => {
     try {
@@ -836,15 +842,11 @@
 
   function updateBmChip() {
     const chip = $('bmChip');
-    if (demoMode) { chip.textContent = 'Sample P50 / P90'; return; }
-    if (bmMeta && Object.keys(benchmarks).length) {
-      const label = bmMeta.benchmarkType === 'BENCHMARK_TYPE_TOP_EXPERIENCES' ? 'Top Experiences'
-        : bmMeta.benchmarkType === 'BENCHMARK_TYPE_SIMILARITY' ? 'Similar'
-        : (bmMeta.genre || 'Genre');
-      chip.textContent = `Benchmarks · ${label}`;
-    } else {
-      chip.textContent = '';
-    }
+    const lbl = cfg.bmType === 'BENCHMARK_TYPE_TOP_EXPERIENCES' ? 'Top Experiences'
+      : cfg.bmType === 'BENCHMARK_TYPE_SIMILARITY' ? 'Similar'
+      : (bmMeta?.genre || 'Genre');
+    if (demoMode) { chip.textContent = `Sample · ${lbl}`; return; }
+    chip.textContent = (bmMeta && Object.keys(benchmarks).length) ? `Benchmarks · ${lbl}` : '';
   }
 
   function mergeDocs(dayDocs, liveDocs) {
@@ -1434,15 +1436,17 @@
 
   function loadDemo() {
     demoMode = true; showErr('');
+    const bmScale = cfg.bmType === 'BENCHMARK_TYPE_TOP_EXPERIENCES' ? 1.35 : cfg.bmType === 'BENCHMARK_TYPE_SIMILARITY' ? 0.92 : 1.0;
+    const sc = (o) => ({ p10: +(o.p10 * bmScale).toFixed(2), p50: +(o.p50 * bmScale).toFixed(2), p90: +(o.p90 * bmScale).toFixed(2) });
     benchmarks = {
-      ForwardD1Retention: { p10: 11, p50: 21.5, p90: 34.0 },
-      ForwardD7Retention: { p10: 3.5, p50: 8.2, p90: 16.5 },
-      ForwardD30Retention: { p10: 1.2, p50: 3.0, p90: 7.4 },
-      AveragePlayTimeMinutesPerDAU: { p10: 8.0, p50: 16.0, p90: 28.0 },
-      DauMauStickiness: { p10: 10.0, p50: 18.0, p90: 30.0 },
-      PayerConversionRate: { p10: 0.6, p50: 1.8, p90: 4.2 },
-      ARPDAU: { p10: 0.4, p50: 1.5, p90: 4.8 },
-      AverageRevenuePerPayingUser: { p10: 45, p50: 95, p90: 210 },
+      ForwardD1Retention: sc({ p10: 11, p50: 21.5, p90: 34.0 }),
+      ForwardD7Retention: sc({ p10: 3.5, p50: 8.2, p90: 16.5 }),
+      ForwardD30Retention: sc({ p10: 1.2, p50: 3.0, p90: 7.4 }),
+      AveragePlayTimeMinutesPerDAU: sc({ p10: 8.0, p50: 16.0, p90: 28.0 }),
+      DauMauStickiness: sc({ p10: 10.0, p50: 18.0, p90: 30.0 }),
+      PayerConversionRate: sc({ p10: 0.6, p50: 1.8, p90: 4.2 }),
+      ARPDAU: sc({ p10: 0.4, p50: 1.5, p90: 4.8 }),
+      AverageRevenuePerPayingUser: sc({ p10: 45, p50: 95, p90: 210 }),
     };
     bmMeta = null;
     updateBmChip();
@@ -1533,6 +1537,18 @@
     };
   });
 
+  $('bmSel').value = cfg.bmType;
+  $('bmSel').onchange = async () => {
+    cfg.bmType = $('bmSel').value;
+    saveCfg();
+    if (demoMode) {
+      loadDemo();
+    } else if (lastData) {
+      await loadBenchmarks();
+      render(lastData);
+    }
+  };
+
   $('rangeSeg').querySelectorAll('button').forEach((b) => {
     b.onclick = () => {
       $('rangeSeg').querySelectorAll('button').forEach((x) => x.classList.remove('active'));
@@ -1552,7 +1568,6 @@
     $('inShards').value = cfg.shards;
     $('inKey').value = cfg.apiKey;
     $('inProxy').value = cfg.proxyUrl;
-    $('inBmType').value = cfg.bmType;
     $('settingsModal').classList.remove('hidden');
   };
   const closeModal = () => $('settingsModal').classList.add('hidden');
@@ -1566,7 +1581,7 @@
       shards: Math.max(1, Math.min(16, Number($('inShards').value) || 4)),
       apiKey: $('inKey').value.trim(),
       proxyUrl: $('inProxy').value.trim(),
-      bmType: $('inBmType').value,
+      bmType: cfg.bmType,
     };
     saveCfg();
     sessionStorage.clear();
