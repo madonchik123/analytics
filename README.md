@@ -6,8 +6,8 @@ Minimalistic dark analytics dashboard mirroring Roblox Creator Hub, backed by sh
 
 ### 1. Open Cloud API Key
 In **Creator Hub → Open Cloud → API Keys**:
-- Required: `universe-datastores.objects:read` (scoped to your analytics DataStore)
-- Optional (for live P10/P50/P90 benchmarks): `universe.analytics:read` (`universe-analytics`)
+- Real-time DataStore mode: `universe-datastores.objects:read` (scoped to your analytics DataStore)
+- Fallback & live Benchmarks: `universe.analytics:read` (`universe-analytics`) — if DataStore is empty or omitted, the dashboard automatically falls back to Roblox's official **Analytics Query API** and **Benchmarks API** (`Genre`, `Similar`, `Top Experiences`).
 
 ### 2. Local Use
 ```bash

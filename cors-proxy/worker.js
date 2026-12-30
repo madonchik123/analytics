@@ -1,8 +1,10 @@
-// Stateless CORS relay for the static Analytics Dashboard (GitHub Pages).
+// Stateless CORS relay for the static Roblox Analytics Dashboard (GitHub Pages).
 // Zero database, zero storage. Works with any Roblox universe and DataStore name.
 // Allowed endpoints:
 //   GET  /cloud/v2/universes/:id/data-stores/:store/entries/:key
 //   POST /analytics-benchmark/v1/universes/:id/benchmarks
+//   POST /analytics-query-api/v1/universes/:id/metrics
+//   GET  /analytics-query-api/v1/universes/:id/operations/metrics/:opId
 //
 // Optional Worker env vars / secrets:
 //   UNIVERSE_ID     - lock relay to a single universe ID
@@ -12,6 +14,8 @@
 
 const DS_PATH = /^\/cloud\/v2\/universes\/(\d+)\/data-stores\/([A-Za-z0-9_.-]{1,50})\/entries\/([A-Za-z0-9_.-]{1,80})$/;
 const BM_PATH = /^\/analytics-benchmark\/v1\/universes\/(\d+)\/benchmarks$/;
+const QA_POST = /^\/analytics-query-api\/v1\/universes\/(\d+)\/metrics$/;
+const QA_POLL = /^\/analytics-query-api\/v1\/universes\/(\d+)\/operations\/metrics\/([A-Za-z0-9_.-]{1,120})$/;
 
 export default {
   async fetch(request, env) {
@@ -31,14 +35,18 @@ export default {
     const url = new URL(request.url);
     const dsMatch = request.method === 'GET' ? url.pathname.match(DS_PATH) : null;
     const bmMatch = request.method === 'POST' ? url.pathname.match(BM_PATH) : null;
-    if (!dsMatch && !bmMatch) {
+    const qaPostMatch = request.method === 'POST' ? url.pathname.match(QA_POST) : null;
+    const qaPollMatch = request.method === 'GET' ? url.pathname.match(QA_POLL) : null;
+    const anyMatch = dsMatch || bmMatch || qaPostMatch || qaPollMatch;
+
+    if (!anyMatch) {
       return new Response(JSON.stringify({ error: 'Endpoint not allowed' }), {
         status: 403,
         headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
 
-    const uniId = (dsMatch || bmMatch)[1];
+    const uniId = anyMatch[1];
     if (env.UNIVERSE_ID && uniId !== String(env.UNIVERSE_ID).trim()) {
       return new Response(JSON.stringify({ error: 'Universe not allowed' }), {
         status: 403,
@@ -64,8 +72,9 @@ export default {
       });
     }
 
+    const isPost = Boolean(bmMatch || qaPostMatch);
     let body;
-    if (bmMatch) {
+    if (isPost) {
       const raw = await request.text();
       if (raw.length > 4096) {
         return new Response(JSON.stringify({ error: 'Payload too large' }), {
@@ -81,17 +90,19 @@ export default {
       headers: {
         'x-api-key': apiKey,
         Accept: 'application/json',
-        ...(bmMatch ? { 'Content-Type': 'application/json' } : {}),
+        ...(isPost ? { 'Content-Type': 'application/json' } : {}),
       },
-      ...(bmMatch ? { body } : {}),
+      ...(isPost ? { body } : {}),
     });
 
     const respBody = await upstream.text();
     const cache = bmMatch
       ? 'public, max-age=300'
-      : url.pathname.includes('/live_')
-        ? 'public, max-age=10'
-        : 'public, max-age=20';
+      : qaPostMatch || qaPollMatch
+        ? 'no-store'
+        : url.pathname.includes('/live_')
+          ? 'public, max-age=10'
+          : 'public, max-age=20';
 
     return new Response(respBody, {
       status: upstream.status,
